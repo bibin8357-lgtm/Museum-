@@ -1,3 +1,4 @@
+I have updated PHOTOS in your index.html to use the exact 36 filenames and extensions (.jpg and .jpeg) shown in your repository screenshot.
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -323,11 +324,20 @@
   <script>
     const AVATAR_FILE = "./model.glb";
 
-    const PHOTOS = Array.from({ length: 36 }, (_, idx) => ({
+    const UPLOADED_FILES = [
+      "1.jpg", "10.jpg", "11.jpg", "12.jpg", "14.jpg", "15.jpg", "16.jpg", "17.jpg", "18.jpg",
+      "2.jpg", "20.jpg", "22.jpg", "23.jpg", "24.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg",
+      "7.jpg", "8.jpg", "9.jpg", "IMG_0030.jpeg", "IMG_0047.jpeg", "IMG_0048.jpeg",
+      "IMG_0049.jpeg", "IMG_0129.jpeg", "IMG_0139.jpeg", "IMG_0806.jpeg", "IMG_1021.jpeg",
+      "IMG_2824.jpeg", "IMG_3328.jpeg", "IMG_3435.jpeg", "IMG_6960.jpeg", "IMG_6985.jpeg",
+      "IMG_7114.jpeg", "IMG_8554.jpeg"
+    ];
+
+    const PHOTOS = UPLOADED_FILES.map((fileName, idx) => ({
       id: idx + 1,
-      src: "",
+      src: `./${fileName}`,
       title: `Memory ${String(idx + 1).padStart(2, "0")}`,
-      date: `Collection No. ${String(idx + 1).padStart(2, "0")}`,
+      date: fileName,
       note: ""
     }));
 
@@ -900,13 +910,18 @@
 
       photo._displayUrl = ph.dataUrl;
       if (photo.src && photo.src.trim() !== "") {
-        photo._displayUrl = photo.src;
-        textureLoader.load(photo.src, (tex) => {
-          tex.encoding = THREE.sRGBEncoding;
-          tex.anisotropy = maxAniso;
-          artMat.map = tex;
-          artMat.needsUpdate = true;
-        });
+        textureLoader.load(
+          photo.src,
+          (tex) => {
+            tex.encoding = THREE.sRGBEncoding;
+            tex.anisotropy = maxAniso;
+            artMat.map = tex;
+            artMat.needsUpdate = true;
+            photo._displayUrl = photo.src;
+          },
+          undefined,
+          () => {}
+        );
       }
 
       artMesh.userData.photo = photo;
@@ -1515,3 +1530,5 @@
   </script>
 </body>
 </html>
+
+Paste this into index.html, commit, wait about a minute for GitHub Pages to finish updating, and reload in Safari. (Note: if those images are inside a photos/ folder rather than the main repository root, change `./${fileName}` to `./photos/${fileName}`.)
