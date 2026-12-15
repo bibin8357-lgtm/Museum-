@@ -323,22 +323,30 @@
   <script>
     const AVATAR_FILE = "./model.glb";
 
+    // Your 36 uploaded files + 12 additional open frame slots (48 total)
     const UPLOADED_FILES = [
       "1.jpg", "10.jpg", "11.jpg", "12.jpg", "14.jpg", "15.jpg", "16.jpg", "17.jpg", "18.jpg",
       "2.jpg", "20.jpg", "22.jpg", "23.jpg", "24.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg",
       "7.jpg", "8.jpg", "9.jpg", "IMG_0030.jpeg", "IMG_0047.jpeg", "IMG_0048.jpeg",
       "IMG_0049.jpeg", "IMG_0129.jpeg", "IMG_0139.jpeg", "IMG_0806.jpeg", "IMG_1021.jpeg",
       "IMG_2824.jpeg", "IMG_3328.jpeg", "IMG_3435.jpeg", "IMG_6960.jpeg", "IMG_6985.jpeg",
-      "IMG_7114.jpeg", "IMG_8554.jpeg"
+      "IMG_7114.jpeg", "IMG_8554.jpeg",
+      // 12 new slots — add your 12 new filenames below whenever you upload them:
+      "", "", "", "", "", "", "", "", "", "", "", ""
     ];
 
-    const PHOTOS = UPLOADED_FILES.map((fileName, idx) => ({
-      id: idx + 1,
-      src: `./${fileName}`,
-      title: `Memory ${String(idx + 1).padStart(2, "0")}`,
-      date: fileName,
-      note: ""
-    }));
+    const TOTAL_SLOTS = 48;
+
+    const PHOTOS = Array.from({ length: TOTAL_SLOTS }, (_, idx) => {
+      const fileName = UPLOADED_FILES[idx] || "";
+      return {
+        id: idx + 1,
+        src: fileName ? `./${fileName}` : "",
+        title: `Memory ${String(idx + 1).padStart(2, "0")}`,
+        date: fileName || `Slot ${String(idx + 1).padStart(2, "0")} — Ready for Photo`,
+        note: ""
+      };
+    });
 
     const rotateOverlay = document.getElementById("rotate-overlay");
     document.getElementById("btn-continue-portrait").addEventListener("click", () => rotateOverlay.classList.remove("active"));
@@ -1024,12 +1032,21 @@
       scene.add(group);
     }
 
+    // 48 total gallery frame mounts (36 original + 12 filling open wall spaces)
     const Y_EYE = 2.3, OFF = PT / 2 + 0.05;
+
+    // 1–3: North Hero Wall
     mountFrame(-4.6, 3.1, -D2 + 0.64, 0, 3.0, 3.6, true);
     mountFrame( 0.0, 3.1, -D2 + 0.64, 0, 3.6, 3.6, true);
     mountFrame( 4.6, 3.1, -D2 + 0.64, 0, 3.0, 3.6, true);
+
+    // 4–9: West Outer Wall (6)
     [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame(-W2 + 0.28, Y_EYE, z, Math.PI / 2, 2.2, 2.7));
+
+    // 10–15: East Outer Wall (6)
     [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame( W2 - 0.28, Y_EYE, z, -Math.PI / 2, 2.2, 2.7));
+
+    // 16–25: Central Curved Feature Wall (10, inner & outer)
     [1, 3, 5, 7, 10].forEach(segIdx => {
       const p1 = curvePoints[segIdx], p2 = curvePoints[segIdx + 1];
       const mx = (p1.x + p2.x) / 2, mz = (p1.z + p2.z) / 2, ang = (p1.angle + p2.angle) / 2;
@@ -1037,6 +1054,8 @@
       mountFrame(mx + inNx * (OFF + 0.03), 2.4, mz + inNz * (OFF + 0.03), Math.atan2(inNx, inNz), 2.0, 2.4, true);
       mountFrame(mx - inNx * (OFF + 0.03), 2.4, mz - inNz * (OFF + 0.03), Math.atan2(-inNx, -inNz), 2.0, 2.4, false);
     });
+
+    // 26–36: Inner Wing Partitions (11)
     mountFrame(-9.0, Y_EYE, -16.2 + OFF, 0, 2.2, 2.4);
     mountFrame(-4.6, Y_EYE, -16.2 + OFF, 0, 2.2, 2.4);
     mountFrame(-9.2, Y_EYE, -16.2 - OFF, Math.PI, 2.0, 2.3);
@@ -1048,6 +1067,20 @@
     mountFrame(-4.6, Y_EYE, 14.2 + OFF, 0, 2.3, 2.4);
     mountFrame( 6.8 - OFF, Y_EYE, 10.2, -Math.PI / 2, 2.6, 2.4);
     mountFrame( 9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
+
+    // 37–48: 12 New Open-Space Slots across North, South & Wing Walls
+    mountFrame(-10.4, Y_EYE, -D2 + 0.28, 0, 2.4, 2.7, true);
+    mountFrame( 10.4, Y_EYE, -D2 + 0.28, 0, 2.4, 2.7, true);
+    mountFrame(-10.4, Y_EYE,  D2 - 0.28, Math.PI, 2.4, 2.7, true);
+    mountFrame( 10.4, Y_EYE,  D2 - 0.28, Math.PI, 2.4, 2.7, true);
+    mountFrame(-6.8 - OFF, Y_EYE, -19.4, -Math.PI / 2, 2.3, 2.4);
+    mountFrame(-6.8 + OFF, Y_EYE, -19.4,  Math.PI / 2, 2.3, 2.4);
+    mountFrame(-6.8 - OFF, Y_EYE,  18.0, -Math.PI / 2, 2.3, 2.4);
+    mountFrame(-6.8 + OFF, Y_EYE,  18.0,  Math.PI / 2, 2.3, 2.4);
+    mountFrame( 8.5, Y_EYE, -19.8 - OFF, Math.PI, 2.5, 2.4);
+    mountFrame( 9.2, Y_EYE,  19.6 - OFF, Math.PI, 2.5, 2.4);
+    mountFrame(-9.0, Y_EYE,  14.2 - OFF, Math.PI, 2.2, 2.4);
+    mountFrame( 6.8 + OFF, Y_EYE,  10.2,  Math.PI / 2, 2.5, 2.4);
 
     // =========================================================================
     // NATURAL AVATAR WALKING (SOFT PARADE ARM SWING + KNEE BEND) & SITTING
@@ -1274,7 +1307,6 @@
       const sb = u.sitBlend;
       const wb = u.walkBlend;
 
-      // Subtle vertical bob and hip sway
       const standPivotY = Math.abs(s) * 0.022 * wb;
       const standTiltZ  = -c * 0.018 * wb;
       const sitPivotY   = -0.34;
@@ -1287,7 +1319,6 @@
         b.hips.rotation.y = THREE.MathUtils.lerp(b.hips.rotation.y, rr.hips.y + s * 0.06 * wb * (1 - sb), 0.2);
       }
 
-      // Natural alternating leg stride with proper swing + stance knee bend
       const lThighWalk = s * 0.44 * wb;
       const rThighWalk = -s * 0.44 * wb;
       const lKneeSwing = Math.max(0, -c) * 0.72;
@@ -1316,7 +1347,6 @@
         b.rightFoot.rotation.x = THREE.MathUtils.lerp(b.rightFoot.rotation.x, rr.rightFoot.x - rKneeSwing * 0.35 * wb * (1 - sb), 0.2);
       }
 
-      // Soft, crisp parade-style left-right arm swing (compact, controlled, opposite to stride)
       const armSwingAmp = 0.28;
       if (b.leftArm && adr.leftArm) {
         b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, adr.leftArm.x - s * armSwingAmp * wb, 0.22);
@@ -1329,7 +1359,6 @@
         b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, adr.rightArm.z - breath * 0.012 * (1 - sb), 0.22);
       }
 
-      // Gentle elbow bend on forward swing for a clean, composed parade rhythm
       if (b.leftFore && rr.leftFore) {
         const lElbow = (0.14 + Math.max(0, -s) * 0.24) * wb;
         b.leftFore.rotation.x = THREE.MathUtils.lerp(b.leftFore.rotation.x, rr.leftFore.x - lElbow - 0.35 * sb, 0.2);
