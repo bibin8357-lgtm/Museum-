@@ -860,13 +860,25 @@
     mountFrame( 9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
 
     // =========================================================================
-    // 10. NATURAL HUMAN GAIT & POSTURE SOLVER FOR AVATURN (.GLB)
+    // 10. STANDING, WALKING & SITTING POSTURE CONTROLLER FOR AVATURN (.GLB)
     // =========================================================================
     const player = new THREE.Group();
     player.position.set(0, 0, 22.5);
 
     const avatarPivot = new THREE.Group();
     player.add(avatarPivot);
+
+    // Tunable sign config if any single joint on your rig needs flipping
+    const RIG_CONFIG = {
+      // Standing arm-drop angle (in radians) applied to move T-pose arms down along sides
+      standArmDropAngle: 1.38,
+      leftArmDownSign: 1,     // set to -1 if left arm goes UP instead of DOWN
+      rightArmDownSign: -1,   // set to +1 if right arm goes UP instead of DOWN
+      walkCycleSpeed: 8.6,
+      legSwingAmp: 0.48,
+      kneeBendAmp: 0.62,
+      armSwingAmp: 0.24
+    };
 
     player.userData = {
       loaded: false,
@@ -876,7 +888,8 @@
       baseHipsY: 0,
       walkCycle: 0,
       breathPhase: 0,
-      walkBlend: 0
+      walkBlend: 0,
+      sitBlend: 0
     };
     scene.add(player);
 
@@ -956,12 +969,12 @@
           }
         });
 
-        // Put both hands down along the sides immediately from T-pose
+        // Initial standing posture: arms down along sides, legs straight & grounded
         if (bones.leftArm && restRot.leftArm) {
-          bones.leftArm.rotation.z = restRot.leftArm.z - 1.35;
+          bones.leftArm.rotation.z = restRot.leftArm.z + RIG_CONFIG.leftArmDownSign * RIG_CONFIG.standArmDropAngle;
         }
         if (bones.rightArm && restRot.rightArm) {
-          bones.rightArm.rotation.z = restRot.rightArm.z + 1.35;
+          bones.rightArm.rotation.z = restRot.rightArm.z + RIG_CONFIG.rightArmDownSign * RIG_CONFIG.standArmDropAngle;
         }
 
         avatarPivot.add(model);
@@ -991,88 +1004,110 @@
       const b = u.bones;
       const rr = u.restRot;
 
-      u.breathPhase += dt * 1.9;
+      u.breathPhase += dt * 1.8;
       const breath = Math.sin(u.breathPhase);
 
-      const targetBlend = isMoving && !isSitting ? 1 : 0;
-      u.walkBlend = THREE.MathUtils.lerp(u.walkBlend, targetBlend, Math.min(1, dt * 10));
+      const targetSit = isSitting ? 1 : 0;
+      const targetWalk = (isMoving && !isSitting) ? 1 : 0;
+      u.sitBlend = THREE.MathUtils.lerp(u.sitBlend, targetSit, Math.min(1, dt * 10));
+      u.walkBlend = THREE.MathUtils.lerp(u.walkBlend, targetWalk, Math.min(1, dt * 11));
 
-      if (isSitting) {
-        avatarPivot.position.y = THREE.MathUtils.lerp(avatarPivot.position.y, -0.34, 0.14);
-        avatarPivot.rotation.z = THREE.MathUtils.lerp(avatarPivot.rotation.z, 0, 0.14);
-        if (b.hips && rr.hips) {
-          b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY - 0.12, 0.14);
-        }
-        if (b.leftUpLeg && rr.leftUpLeg)   b.leftUpLeg.rotation.x  = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x,  rr.leftUpLeg.x  - 1.45, 0.14);
-        if (b.rightUpLeg && rr.rightUpLeg) b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, rr.rightUpLeg.x - 1.45, 0.14);
-        if (b.leftLeg && rr.leftLeg)       b.leftLeg.rotation.x    = THREE.MathUtils.lerp(b.leftLeg.rotation.x,    rr.leftLeg.x    + 1.42, 0.14);
-        if (b.rightLeg && rr.rightLeg)     b.rightLeg.rotation.x   = THREE.MathUtils.lerp(b.rightLeg.rotation.x,   rr.rightLeg.x   + 1.42, 0.14);
-        return;
-      }
-
-      if (isMoving) {
-        u.walkCycle += dt * 8.6;
+      if (isMoving && !isSitting) {
+        u.walkCycle += dt * RIG_CONFIG.walkCycleSpeed;
       }
 
       const ph = u.walkCycle;
       const s = Math.sin(ph);
       const c = Math.cos(ph);
-      const stepBounce = Math.abs(s);
+      const sb = u.sitBlend;
       const wb = u.walkBlend;
 
-      // Pelvis & whole-body vertical rhythm + subtle side-to-side weight shift
-      avatarPivot.position.y = THREE.MathUtils.lerp(avatarPivot.position.y, stepBounce * 0.028 * wb, 0.22);
-      avatarPivot.rotation.z = THREE.MathUtils.lerp(avatarPivot.rotation.z, -c * 0.024 * wb, 0.2);
+      // 1. STANDING & WALKING targets:
+      // Upright torso, head balanced above body, legs extended (or alternating stride), arms down on sides
+      const standPivotY = Math.abs(s) * 0.028 * wb;
+      const standTiltZ  = -c * 0.022 * wb;
+
+      const lThighWalk = s * RIG_CONFIG.legSwingAmp * wb;
+      const rThighWalk = -s * RIG_CONFIG.legSwingAmp * wb;
+      const lKneeWalk  = Math.max(0, -c * RIG_CONFIG.kneeBendAmp) * wb;
+      const rKneeWalk  = Math.max(0,  c * RIG_CONFIG.kneeBendAmp) * wb;
+
+      const lArmDownZ = rr.leftArm  ? rr.leftArm.z  + RIG_CONFIG.leftArmDownSign  * (RIG_CONFIG.standArmDropAngle + breath * 0.015 * (1 - wb)) : 0;
+      const rArmDownZ = rr.rightArm ? rr.rightArm.z + RIG_CONFIG.rightArmDownSign * (RIG_CONFIG.standArmDropAngle + breath * 0.015 * (1 - wb)) : 0;
+
+      const lArmSwingX = rr.leftArm  ? rr.leftArm.x  - s * RIG_CONFIG.armSwingAmp * wb : 0;
+      const rArmSwingX = rr.rightArm ? rr.rightArm.x + s * RIG_CONFIG.armSwingAmp * wb : 0;
+
+      // 2. SITTING targets:
+      // Body lowers onto bench (supported by buttocks & thighs), hips & knees bent, arms relaxed toward thighs/lap
+      const sitPivotY   = -0.34;
+      const lThighSit   = (rr.leftUpLeg  ? rr.leftUpLeg.x  : 0) - 1.42;
+      const rThighSit   = (rr.rightUpLeg ? rr.rightUpLeg.x : 0) - 1.42;
+      const lKneeSit    = (rr.leftLeg    ? rr.leftLeg.x    : 0) + 1.38;
+      const rKneeSit    = (rr.rightLeg   ? rr.rightLeg.x   : 0) + 1.38;
+      const sitSpineTiltX = (rr.spine    ? rr.spine.x      : 0) + 0.08;
+
+      // Blend smoothly between standing/walking and sitting
+      const goalPivotY = THREE.MathUtils.lerp(standPivotY, sitPivotY, sb);
+      avatarPivot.position.y = THREE.MathUtils.lerp(avatarPivot.position.y, goalPivotY, 0.18);
+      avatarPivot.rotation.z = THREE.MathUtils.lerp(avatarPivot.rotation.z, standTiltZ * (1 - sb), 0.18);
 
       if (b.hips && rr.hips) {
-        b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY + breath * 0.003, 0.18);
-        b.hips.rotation.y = THREE.MathUtils.lerp(b.hips.rotation.y, rr.hips.y + s * 0.065 * wb, 0.2);
+        const goalHipsY = THREE.MathUtils.lerp(u.baseHipsY + breath * 0.003, u.baseHipsY - 0.10, sb);
+        b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, goalHipsY, 0.18);
+        b.hips.rotation.y = THREE.MathUtils.lerp(b.hips.rotation.y, rr.hips.y + s * 0.06 * wb * (1 - sb), 0.2);
       }
 
-      // Legs: opposite hip swing + knee flexion during swing phase
       if (b.leftUpLeg && rr.leftUpLeg) {
-        b.leftUpLeg.rotation.x = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x, rr.leftUpLeg.x + s * 0.48 * wb, 0.22);
+        const goalLThigh = THREE.MathUtils.lerp(rr.leftUpLeg.x + lThighWalk, lThighSit, sb);
+        b.leftUpLeg.rotation.x = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x, goalLThigh, 0.2);
       }
       if (b.rightUpLeg && rr.rightUpLeg) {
-        b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, rr.rightUpLeg.x - s * 0.48 * wb, 0.22);
+        const goalRThigh = THREE.MathUtils.lerp(rr.rightUpLeg.x + rThighWalk, rThighSit, sb);
+        b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, goalRThigh, 0.2);
       }
 
-      const lKneeBend = Math.max(0, -c * 0.62) * wb;
-      const rKneeBend = Math.max(0,  c * 0.62) * wb;
       if (b.leftLeg && rr.leftLeg) {
-        b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, rr.leftLeg.x + lKneeBend, 0.22);
+        const goalLKnee = THREE.MathUtils.lerp(rr.leftLeg.x + lKneeWalk, lKneeSit, sb);
+        b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, goalLKnee, 0.2);
       }
       if (b.rightLeg && rr.rightLeg) {
-        b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, rr.rightLeg.x + rKneeBend, 0.22);
+        const goalRKnee = THREE.MathUtils.lerp(rr.rightLeg.x + rKneeWalk, rKneeSit, sb);
+        b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, goalRKnee, 0.2);
       }
 
-      // Both hands held down along the sides with gentle opposite stride swing
       if (b.leftArm && rr.leftArm) {
-        const downZ = rr.leftArm.z - 1.35 + breath * 0.015 * (1 - wb);
-        b.leftArm.rotation.z = THREE.MathUtils.lerp(b.leftArm.rotation.z, downZ, 0.22);
-        b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, rr.leftArm.x - s * 0.24 * wb, 0.2);
+        const goalLArmZ = THREE.MathUtils.lerp(lArmDownZ, rr.leftArm.z + RIG_CONFIG.leftArmDownSign * 1.15, sb);
+        const goalLArmX = THREE.MathUtils.lerp(lArmSwingX, rr.leftArm.x - 0.35, sb);
+        b.leftArm.rotation.z = THREE.MathUtils.lerp(b.leftArm.rotation.z, goalLArmZ, 0.2);
+        b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, goalLArmX, 0.2);
       }
       if (b.rightArm && rr.rightArm) {
-        const downZ = rr.rightArm.z + 1.35 - breath * 0.015 * (1 - wb);
-        b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, downZ, 0.22);
-        b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, rr.rightArm.x + s * 0.24 * wb, 0.2);
+        const goalRArmZ = THREE.MathUtils.lerp(rArmDownZ, rr.rightArm.z + RIG_CONFIG.rightArmDownSign * 1.15, sb);
+        const goalRArmX = THREE.MathUtils.lerp(rArmSwingX, rr.rightArm.x - 0.35, sb);
+        b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, goalRArmZ, 0.2);
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, goalRArmX, 0.2);
       }
 
       if (b.leftFore && rr.leftFore) {
-        b.leftFore.rotation.x = THREE.MathUtils.lerp(b.leftFore.rotation.x, rr.leftFore.x - (0.14 + Math.max(0, -s) * 0.18) * wb, 0.18);
+        const goalLForeX = THREE.MathUtils.lerp(rr.leftFore.x - (0.12 + Math.max(0, -s) * 0.16) * wb, rr.leftFore.x - 0.45, sb);
+        b.leftFore.rotation.x = THREE.MathUtils.lerp(b.leftFore.rotation.x, goalLForeX, 0.18);
       }
       if (b.rightFore && rr.rightFore) {
-        b.rightFore.rotation.x = THREE.MathUtils.lerp(b.rightFore.rotation.x, rr.rightFore.x - (0.14 + Math.max(0, s) * 0.18) * wb, 0.18);
+        const goalRForeX = THREE.MathUtils.lerp(rr.rightFore.x - (0.12 + Math.max(0, s) * 0.16) * wb, rr.rightFore.x - 0.45, sb);
+        b.rightFore.rotation.x = THREE.MathUtils.lerp(b.rightFore.rotation.x, goalRForeX, 0.18);
       }
 
-      // Trunk counter-rotation against pelvis + upright, balanced head
+      // Trunk & head stay upright and balanced
       if (b.spine && rr.spine) {
-        b.spine.rotation.y = THREE.MathUtils.lerp(b.spine.rotation.y, rr.spine.y - s * 0.075 * wb, 0.2);
-        b.spine.rotation.x = THREE.MathUtils.lerp(b.spine.rotation.x, rr.spine.x + 0.025 * wb + breath * 0.01, 0.16);
+        const standSpineY = rr.spine.y - s * 0.07 * wb;
+        const standSpineX = rr.spine.x + 0.02 * wb + breath * 0.01;
+        b.spine.rotation.y = THREE.MathUtils.lerp(b.spine.rotation.y, standSpineY * (1 - sb) + rr.spine.y * sb, 0.2);
+        b.spine.rotation.x = THREE.MathUtils.lerp(b.spine.rotation.x, THREE.MathUtils.lerp(standSpineX, sitSpineTiltX, sb), 0.18);
       }
       if (b.head && rr.head) {
-        b.head.rotation.y = THREE.MathUtils.lerp(b.head.rotation.y, rr.head.y + s * 0.02 * wb, 0.18);
-        b.head.rotation.x = THREE.MathUtils.lerp(b.head.rotation.x, rr.head.x - 0.015 * wb, 0.18);
+        b.head.rotation.y = THREE.MathUtils.lerp(b.head.rotation.y, rr.head.y + s * 0.02 * wb * (1 - sb), 0.18);
+        b.head.rotation.x = THREE.MathUtils.lerp(b.head.rotation.x, rr.head.x - 0.015 * wb * (1 - sb), 0.18);
       }
     }
 
