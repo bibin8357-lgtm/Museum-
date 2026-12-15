@@ -650,7 +650,6 @@
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Architectural ceiling with coffered bays, skylights, trusses, and track lighting
     const ceilingGroup = new THREE.Group();
     const deckGeo = new THREE.BoxGeometry(8, 0.5, ROOM_D);
     [-11, 11].forEach(x => {
@@ -851,7 +850,6 @@
     poolGroup.add(sculptureGroup);
     scene.add(poolGroup);
 
-    // Multi-layered olive trees with branching limbs and varied foliage clusters
     const treeColliders = [];
     const soilMat = new THREE.MeshStandardMaterial({ color: 0x29180c, roughness: 0.95, envMapIntensity: 0.2 });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.88, envMapIntensity: 0.25 });
@@ -1051,6 +1049,9 @@
     mountFrame( 6.8 - OFF, Y_EYE, 10.2, -Math.PI / 2, 2.6, 2.4);
     mountFrame( 9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
 
+    // =========================================================================
+    // NATURAL AVATAR WALKING (SOFT PARADE ARM SWING + KNEE BEND) & SITTING
+    // =========================================================================
     const player = new THREE.Group();
     player.position.set(0, 0, 22.5);
 
@@ -1192,6 +1193,8 @@
           rightUpLeg: matchBone(model, ["rightupleg", "right_upper_leg", "thigh_r", "r_thigh", "upleg_r", "rightthigh"]),
           leftLeg:    matchBone(model, ["leftleg", "left_lower_leg", "calf_l", "l_calf", "shin_l", "leftcalf"]),
           rightLeg:   matchBone(model, ["rightleg", "right_lower_leg", "calf_r", "r_calf", "shin_r", "rightcalf"]),
+          leftFoot:   matchBone(model, ["leftfoot", "foot_l", "l_foot", "leftankle"]),
+          rightFoot:  matchBone(model, ["rightfoot", "foot_r", "r_foot", "rightankle"]),
           leftArm:    matchBone(model, ["leftarm", "left_upper_arm", "upperarm_l", "l_upperarm", "arm_l", "leftupperarm"]),
           rightArm:   matchBone(model, ["rightarm", "right_upper_arm", "upperarm_r", "r_upperarm", "arm_r", "rightupperarm"]),
           leftFore:   matchBone(model, ["leftforearm", "left_lower_arm", "forearm_l", "l_forearm", "lowerarm_l", "leftlowerarm"]),
@@ -1259,10 +1262,10 @@
       const targetSit = isSitting ? 1 : 0;
       const targetWalk = (isMoving && !isSitting) ? 1 : 0;
       u.sitBlend = THREE.MathUtils.lerp(u.sitBlend, targetSit, Math.min(1, dt * 10));
-      u.walkBlend = THREE.MathUtils.lerp(u.walkBlend, targetWalk, Math.min(1, dt * 11));
+      u.walkBlend = THREE.MathUtils.lerp(u.walkBlend, targetWalk, Math.min(1, dt * 10));
 
       if (isMoving && !isSitting) {
-        u.walkCycle += dt * 8.6;
+        u.walkCycle += dt * 7.8;
       }
 
       const ph = u.walkCycle;
@@ -1271,8 +1274,9 @@
       const sb = u.sitBlend;
       const wb = u.walkBlend;
 
-      const standPivotY = Math.abs(s) * 0.026 * wb;
-      const standTiltZ  = -c * 0.02 * wb;
+      // Subtle vertical bob and hip sway
+      const standPivotY = Math.abs(s) * 0.022 * wb;
+      const standTiltZ  = -c * 0.018 * wb;
       const sitPivotY   = -0.34;
 
       avatarPivot.position.y = THREE.MathUtils.lerp(avatarPivot.position.y, THREE.MathUtils.lerp(standPivotY, sitPivotY, sb), 0.18);
@@ -1280,52 +1284,68 @@
 
       if (b.hips && rr.hips) {
         b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, THREE.MathUtils.lerp(u.baseHipsY + breath * 0.003, u.baseHipsY - 0.10, sb), 0.18);
-        b.hips.rotation.y = THREE.MathUtils.lerp(b.hips.rotation.y, rr.hips.y + s * 0.055 * wb * (1 - sb), 0.2);
+        b.hips.rotation.y = THREE.MathUtils.lerp(b.hips.rotation.y, rr.hips.y + s * 0.06 * wb * (1 - sb), 0.2);
       }
 
-      const lThighWalk = s * 0.46 * wb;
-      const rThighWalk = -s * 0.46 * wb;
-      const lKneeWalk  = Math.max(0, -c * 0.58) * wb;
-      const rKneeWalk  = Math.max(0,  c * 0.58) * wb;
+      // Natural alternating leg stride with proper swing + stance knee bend
+      const lThighWalk = s * 0.44 * wb;
+      const rThighWalk = -s * 0.44 * wb;
+      const lKneeSwing = Math.max(0, -c) * 0.72;
+      const rKneeSwing = Math.max(0,  c) * 0.72;
+      const lKneeStance = Math.max(0, c) * 0.14;
+      const rKneeStance = Math.max(0, -c) * 0.14;
+      const lKneeWalk = (lKneeSwing + lKneeStance) * wb;
+      const rKneeWalk = (rKneeSwing + rKneeStance) * wb;
 
       if (b.leftUpLeg && rr.leftUpLeg) {
-        b.leftUpLeg.rotation.x = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x, THREE.MathUtils.lerp(rr.leftUpLeg.x + lThighWalk, rr.leftUpLeg.x - 1.42, sb), 0.2);
+        b.leftUpLeg.rotation.x = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x, THREE.MathUtils.lerp(rr.leftUpLeg.x + lThighWalk, rr.leftUpLeg.x - 1.42, sb), 0.22);
       }
       if (b.rightUpLeg && rr.rightUpLeg) {
-        b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, THREE.MathUtils.lerp(rr.rightUpLeg.x + rThighWalk, rr.rightUpLeg.x - 1.42, sb), 0.2);
+        b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, THREE.MathUtils.lerp(rr.rightUpLeg.x + rThighWalk, rr.rightUpLeg.x - 1.42, sb), 0.22);
       }
       if (b.leftLeg && rr.leftLeg) {
-        b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, THREE.MathUtils.lerp(rr.leftLeg.x + lKneeWalk, rr.leftLeg.x + 1.38, sb), 0.2);
+        b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, THREE.MathUtils.lerp(rr.leftLeg.x + lKneeWalk, rr.leftLeg.x + 1.38, sb), 0.22);
       }
       if (b.rightLeg && rr.rightLeg) {
-        b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, THREE.MathUtils.lerp(rr.rightLeg.x + rKneeWalk, rr.rightLeg.x + 1.38, sb), 0.2);
+        b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, THREE.MathUtils.lerp(rr.rightLeg.x + rKneeWalk, rr.rightLeg.x + 1.38, sb), 0.22);
+      }
+      if (b.leftFoot && rr.leftFoot) {
+        b.leftFoot.rotation.x = THREE.MathUtils.lerp(b.leftFoot.rotation.x, rr.leftFoot.x - lKneeSwing * 0.35 * wb * (1 - sb), 0.2);
+      }
+      if (b.rightFoot && rr.rightFoot) {
+        b.rightFoot.rotation.x = THREE.MathUtils.lerp(b.rightFoot.rotation.x, rr.rightFoot.x - rKneeSwing * 0.35 * wb * (1 - sb), 0.2);
       }
 
+      // Soft, crisp parade-style left-right arm swing (compact, controlled, opposite to stride)
+      const armSwingAmp = 0.28;
       if (b.leftArm && adr.leftArm) {
-        b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, adr.leftArm.x - s * 0.22 * wb, 0.22);
+        b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, adr.leftArm.x - s * armSwingAmp * wb, 0.22);
         b.leftArm.rotation.y = THREE.MathUtils.lerp(b.leftArm.rotation.y, adr.leftArm.y, 0.22);
         b.leftArm.rotation.z = THREE.MathUtils.lerp(b.leftArm.rotation.z, adr.leftArm.z + breath * 0.012 * (1 - sb), 0.22);
       }
       if (b.rightArm && adr.rightArm) {
-        b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, adr.rightArm.x + s * 0.22 * wb, 0.22);
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, adr.rightArm.x + s * armSwingAmp * wb, 0.22);
         b.rightArm.rotation.y = THREE.MathUtils.lerp(b.rightArm.rotation.y, adr.rightArm.y, 0.22);
         b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, adr.rightArm.z - breath * 0.012 * (1 - sb), 0.22);
       }
 
+      // Gentle elbow bend on forward swing for a clean, composed parade rhythm
       if (b.leftFore && rr.leftFore) {
-        b.leftFore.rotation.x = THREE.MathUtils.lerp(b.leftFore.rotation.x, rr.leftFore.x - (0.08 + Math.max(0, -s) * 0.12) * wb - 0.35 * sb, 0.18);
+        const lElbow = (0.14 + Math.max(0, -s) * 0.24) * wb;
+        b.leftFore.rotation.x = THREE.MathUtils.lerp(b.leftFore.rotation.x, rr.leftFore.x - lElbow - 0.35 * sb, 0.2);
       }
       if (b.rightFore && rr.rightFore) {
-        b.rightFore.rotation.x = THREE.MathUtils.lerp(b.rightFore.rotation.x, rr.rightFore.x - (0.08 + Math.max(0, s) * 0.12) * wb - 0.35 * sb, 0.18);
+        const rElbow = (0.14 + Math.max(0, s) * 0.24) * wb;
+        b.rightFore.rotation.x = THREE.MathUtils.lerp(b.rightFore.rotation.x, rr.rightFore.x - rElbow - 0.35 * sb, 0.2);
       }
 
       if (b.spine && rr.spine) {
-        b.spine.rotation.y = THREE.MathUtils.lerp(b.spine.rotation.y, (rr.spine.y - s * 0.065 * wb) * (1 - sb) + rr.spine.y * sb, 0.2);
-        b.spine.rotation.x = THREE.MathUtils.lerp(b.spine.rotation.x, THREE.MathUtils.lerp(rr.spine.x + 0.02 * wb + breath * 0.01, rr.spine.x + 0.08, sb), 0.18);
+        b.spine.rotation.y = THREE.MathUtils.lerp(b.spine.rotation.y, (rr.spine.y - s * 0.06 * wb) * (1 - sb) + rr.spine.y * sb, 0.2);
+        b.spine.rotation.x = THREE.MathUtils.lerp(b.spine.rotation.x, THREE.MathUtils.lerp(rr.spine.x + 0.018 * wb + breath * 0.01, rr.spine.x + 0.08, sb), 0.18);
       }
       if (b.head && rr.head) {
         b.head.rotation.y = THREE.MathUtils.lerp(b.head.rotation.y, rr.head.y + s * 0.02 * wb * (1 - sb), 0.18);
-        b.head.rotation.x = THREE.MathUtils.lerp(b.head.rotation.x, rr.head.x - 0.015 * wb * (1 - sb), 0.18);
+        b.head.rotation.x = THREE.MathUtils.lerp(b.head.rotation.x, rr.head.x - 0.012 * wb * (1 - sb), 0.18);
       }
     }
 
