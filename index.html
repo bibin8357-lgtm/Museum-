@@ -1,6 +1,3 @@
-That reference shows the exact relaxed standing posture you want: head level looking forward, upright torso, feet slightly apart on the floor, and both arms hanging naturally down along the sides with a slight outward clearance and soft relaxed fingers.
-To make sure the arm calibration always picks a clean downward-and-slightly-outward pose (instead of accidentally folding inward across the chest or hyper-extending), computeHandsDownRotation now scores candidates by lowest Y while encouraging slight outward side clearance (±X relative to the hip/shoulder line) and penalizing crossing behind or across the center of the body.
-Here is the complete final index.html with that exact standing posture, natural walking gait, and sitting bench pose:
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +17,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     }
     #canvas-container { width: 100vw; height: 100vh; position: relative; }
 
-    /* Mobile Portrait -> Landscape Prompt */
     #rotate-overlay {
       position: fixed;
       inset: 0;
@@ -78,7 +74,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       #rotate-overlay.active { display: flex; }
     }
 
-    /* Top Landscape HUD */
     #hud-top {
       position: fixed;
       top: max(12px, env(safe-area-inset-top));
@@ -110,7 +105,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     button.pill.active { background: #f5f5f7; color: #111; border-color: #f5f5f7; }
     .hint-desktop { opacity: 0.72; font-size: 11.5px; }
 
-    /* Avatar Loading Status Pill */
     #load-status {
       position: fixed;
       top: max(92px, calc(env(safe-area-inset-top) + 80px));
@@ -131,7 +125,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       text-overflow: ellipsis;
     }
 
-    /* Wing Zone Indicator */
     #zone-badge {
       position: fixed;
       top: max(56px, calc(env(safe-area-inset-top) + 44px));
@@ -151,7 +144,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       z-index: 9;
     }
 
-    /* Live Museum Mini-Map */
     #minimap-wrap {
       position: fixed;
       bottom: max(18px, env(safe-area-inset-bottom));
@@ -167,7 +159,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     }
     #minimap { display: block; border-radius: 6px; }
 
-    /* Action Prompt (Sit / Stand) */
     #action-prompt {
       position: fixed;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -187,7 +178,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    /* Virtual Thumbstick */
     #joystick-zone {
       position: fixed;
       bottom: max(18px, env(safe-area-inset-bottom));
@@ -222,7 +212,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       .hint-desktop { display: none; }
     }
 
-    /* Landscape Photo Lightbox Modal */
     #photo-modal {
       position: fixed;
       inset: 0;
@@ -340,14 +329,10 @@ Here is the complete final index.html with that exact standing posture, natural 
     </div>
   </div>
 
-  <!-- Three.js r128 + GLTFLoader -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <script>
-    // =========================================================================
-    // 1. AVATAR FILE & 36 CURATED PHOTO SLOTS
-    // =========================================================================
     const AVATAR_FILE = "./model.glb";
 
     const PHOTOS = Array.from({ length: 36 }, (_, idx) => ({
@@ -355,12 +340,9 @@ Here is the complete final index.html with that exact standing posture, natural 
       src: "",
       title: `Memory ${String(idx + 1).padStart(2, "0")}`,
       date: `Collection No. ${String(idx + 1).padStart(2, "0")}`,
-      note: `Write your personal memory note for photo ${idx + 1} here.`
+      note: ""
     }));
 
-    // =========================================================================
-    // 2. LANDSCAPE FULLSCREEN & ORIENTATION HANDLERS
-    // =========================================================================
     const rotateOverlay = document.getElementById("rotate-overlay");
     document.getElementById("btn-continue-portrait").addEventListener("click", () => rotateOverlay.classList.remove("active"));
 
@@ -379,9 +361,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       else if (document.exitFullscreen) document.exitFullscreen();
     });
 
-    // =========================================================================
-    // 3. SCENE, CAMERA & CINEMATIC RENDERER
-    // =========================================================================
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
 
@@ -411,9 +390,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
-    // =========================================================================
-    // 4. LUXURY PBR PROCEDURAL TEXTURES
-    // =========================================================================
     function makeOakPlankTextures() {
       const c = document.createElement("canvas");
       const r = document.createElement("canvas");
@@ -511,9 +487,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     const marbleTex = makeMarbleTexture();
     const spotWashTex = makeSpotWashTexture();
 
-    // =========================================================================
-    // 5. GRAND ARCHITECTURAL LIGHTING
-    // =========================================================================
     const hemiLight = new THREE.HemisphereLight(0xfffcf5, 0xd1c2aa, 1.05);
     scene.add(hemiLight);
 
@@ -534,9 +507,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       scene.add(pl);
     });
 
-    // =========================================================================
-    // 6. GRAND MUSEUM ARCHITECTURE
-    // =========================================================================
     const ROOM_W = 30, ROOM_D = 56;
     const W2 = ROOM_W / 2, D2 = ROOM_D / 2;
     const OUTER_H = 9.5, PART_H = 4.6;
@@ -664,9 +634,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     addWallSegment(-11.4, 14.2, -2.2, 14.2, PART_H, PT);
     addWallSegment(-6.8,  14.2, -6.8, 21.8, PART_H, PT);
 
-    // =========================================================================
-    // 7. MARBLE REFLECTING POOL + GOLDEN RING SCULPTURE + OLIVE TREES + MOTES
-    // =========================================================================
     const poolPos = { x: 7.2, z: -1.0 };
     const poolGroup = new THREE.Group();
     poolGroup.position.set(poolPos.x, 0, poolPos.z);
@@ -730,9 +697,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffe9be, size: 0.08, transparent: true, opacity: 0.55 }));
     scene.add(motes);
 
-    // =========================================================================
-    // 8. SLEEK BLACK LEATHER BENCHES (6 Scenic Spots)
-    // =========================================================================
     const benches = [];
     function createBlackBench(x, z, rotY, length = 2.7) {
       const g = new THREE.Group();
@@ -754,9 +718,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     createBlackBench(-8.2, -1.0, -Math.PI / 2, 2.8);
     createBlackBench(-6.8, 10.6, 0, 2.6);
 
-    // =========================================================================
-    // 9. 36 ARTISTICALLY CURATED MUSEUM FRAMES
-    // =========================================================================
     const clickableFrames = [];
     const textureLoader = new THREE.TextureLoader();
     const palettes = [
@@ -862,9 +823,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     mountFrame( 6.8 - OFF, Y_EYE, 10.2, -Math.PI / 2, 2.6, 2.4);
     mountFrame( 9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
 
-    // =========================================================================
-    // 10. NATURAL STANDING, WALKING & SITTING POSTURE CONTROLLER (.GLB)
-    // =========================================================================
     const player = new THREE.Group();
     player.position.set(0, 0, 22.5);
 
@@ -927,7 +885,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       return curr;
     }
 
-    // Finds rotation lowering the hand/arm tip while maintaining a natural slight side clearance
     function computeHandsDownRotation(armBone, foreBone, restRotEntry, sideSign) {
       const base = { x: restRotEntry.x, y: restRotEntry.y, z: restRotEntry.z };
       if (!armBone) return base;
@@ -954,7 +911,6 @@ Here is the complete final index.html with that exact standing posture, natural 
           tip.getWorldPosition(worldPt);
 
           const relX = (worldPt.x - pivotWorld.x) * sideSign;
-          // Prefer low Y (hand hanging down) and slight outward side clearance (relX ~ 0.14–0.24)
           const idealSidePenalty = Math.abs(relX - 0.18) * 0.35;
           const inwardCrossPenalty = relX < -0.04 ? Math.abs(relX) * 1.4 : 0;
           const score = worldPt.y + idealSidePenalty + inwardCrossPenalty;
@@ -1112,7 +1068,6 @@ Here is the complete final index.html with that exact standing posture, natural 
         b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, THREE.MathUtils.lerp(rr.rightLeg.x + rKneeWalk, rr.rightLeg.x + 1.38, sb), 0.2);
       }
 
-      // Relaxed arms down along sides, swinging gently opposite to stride when walking
       if (b.leftArm && adr.leftArm) {
         b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, adr.leftArm.x - s * 0.22 * wb, 0.22);
         b.leftArm.rotation.y = THREE.MathUtils.lerp(b.leftArm.rotation.y, adr.leftArm.y, 0.22);
@@ -1141,9 +1096,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       }
     }
 
-    // =========================================================================
-    // 11. COLLISION SOLVER & LIVE MINI-MAP
-    // =========================================================================
     function resolveCollisions(pos, radius = 0.45) {
       pos.x = THREE.MathUtils.clamp(pos.x, -W2 + 0.8, W2 - 0.8);
       pos.z = THREE.MathUtils.clamp(pos.z, -D2 + 2.2, D2 - 0.8);
@@ -1205,9 +1157,6 @@ Here is the complete final index.html with that exact standing posture, natural 
       else zoneBadge.textContent = "Central Atrium & Reflecting Pool";
     }
 
-    // =========================================================================
-    // 12. CONTROLS, JOYSTICK, CAMERA & LIGHTBOX
-    // =========================================================================
     const keys = { w: false, a: false, s: false, d: false, shift: false };
     const joyVec = { x: 0, y: 0 };
 
@@ -1308,9 +1257,6 @@ Here is the complete final index.html with that exact standing posture, natural 
     document.getElementById("close-modal").addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
-    // =========================================================================
-    // 13. ANIMATION LOOP
-    // =========================================================================
     function lerpAngle(a, b, t) {
       let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diff < -Math.PI) diff += Math.PI * 2;
@@ -1402,4 +1348,3 @@ Here is the complete final index.html with that exact standing posture, natural 
 </body>
 </html>
 
-Paste this into index.html in your repository, commit, wait about a minute for GitHub Pages to finish deploying, and reload in Safari. Send a screenshot of the standing pose so we can check how the arms sit by the sides!
