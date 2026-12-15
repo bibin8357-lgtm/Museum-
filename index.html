@@ -303,7 +303,7 @@
 
   <div id="hud-top">
     <div class="pill">
-      <strong>Our Grand Museum</strong>
+      <strong>Our Grand Memory Museum</strong>
       <span class="hint-desktop">• WASD + Shift to explore • Drag to orbit • Click any artwork • E to sit</span>
     </div>
     <div class="hud-group">
@@ -344,8 +344,6 @@
   <script>
     // =========================================================================
     // 1. AVATAR FILE & 36 CURATED PHOTO SLOTS
-    // Upload "model.glb" in the same folder as index.html.
-    // Later, upload photos to a "photos/" folder and set src to 'photos/1.jpg', etc.
     // =========================================================================
     const AVATAR_FILE = "./model.glb";
 
@@ -402,7 +400,7 @@
     const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 160);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -511,7 +509,7 @@
     const spotWashTex = makeSpotWashTexture();
 
     // =========================================================================
-    // 5. GRAND ARCHITECTURAL LIGHTING (Balanced for Realistic PBR Avatars)
+    // 5. GRAND ARCHITECTURAL LIGHTING
     // =========================================================================
     const hemiLight = new THREE.HemisphereLight(0xfffcf5, 0xd1c2aa, 1.05);
     scene.add(hemiLight);
@@ -534,7 +532,7 @@
     });
 
     // =========================================================================
-    // 6. GRAND MUSEUM ARCHITECTURE (30m x 56m x 9.5m)
+    // 6. GRAND MUSEUM ARCHITECTURE
     // =========================================================================
     const ROOM_W = 30, ROOM_D = 56;
     const W2 = ROOM_W / 2, D2 = ROOM_D / 2;
@@ -862,24 +860,56 @@
     mountFrame( 9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
 
     // =========================================================================
-    // 10. LOAD YOUR ORIGINAL 3D AVATAR (.GLB) WITH UNALTERED APPEARANCE
+    // 10. REALISTIC HUMAN VISITOR WALK & SIT ANIMATION FOR AVATURN (.GLB)
     // =========================================================================
     const player = new THREE.Group();
     player.position.set(0, 0, 22.5);
-    player.userData = { loaded: false, bones: {}, baseHipsY: 0, walkCycle: 0, breathPhase: 0 };
+
+    const avatarPivot = new THREE.Group();
+    player.add(avatarPivot);
+
+    player.userData = {
+      loaded: false,
+      model: null,
+      bones: {},
+      baseHipsY: 0,
+      baseModelY: 0,
+      walkCycle: 0,
+      breathPhase: 0,
+      walkBlend: 0
+    };
     scene.add(player);
 
     const loadStatus = document.getElementById("load-status");
     const gltfLoader = new THREE.GLTFLoader();
 
-    function findBone(root, keyword) {
-      let found = null;
+    // Normalize bone names so "LeftUpperArm", "left_upper_arm", "upperarm_l", "LeftUpLeg", etc. all match
+    function normBone(name) {
+      return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_|_$/g, "");
+    }
+
+    function matchBone(root, patterns) {
+      let best = null;
+      let bestScore = -1;
       root.traverse((obj) => {
-        if (obj.isBone && !found && obj.name.toLowerCase().includes(keyword.toLowerCase())) {
-          found = obj;
+        if (!obj.isBone) return;
+        const n = normBone(obj.name);
+        for (let idx = 0; idx < patterns.length; idx++) {
+          const pat = patterns[idx];
+          if (n === pat) {
+            const score = 100 - idx;
+            if (score > bestScore) { bestScore = score; best = obj; }
+          } else if (n.includes(pat)) {
+            const score = 50 - idx;
+            if (score > bestScore) { bestScore = score; best = obj; }
+          }
         }
       });
-      return found;
+      return best;
     }
 
     gltfLoader.load(
@@ -887,7 +917,6 @@
       (gltf) => {
         const model = gltf.scene;
 
-        // Auto-scale to natural human height (1.72m) & place feet flush on oak floor
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
         const scale = 1.72 / (size.y || 1.72);
@@ -896,7 +925,6 @@
         box.setFromObject(model);
         model.position.y = -box.min.y;
 
-        // Preserve all original textures/materials untouched; only enable shadows
         model.traverse((child) => {
           if (child.isMesh) {
             child.castShadow = true;
@@ -905,26 +933,33 @@
         });
 
         const bones = {
-          hips:       findBone(model, "hips"),
-          spine:      findBone(model, "spine"),
-          leftUpLeg:  findBone(model, "leftupleg"),
-          rightUpLeg: findBone(model, "rightupleg"),
-          leftLeg:    findBone(model, "leftleg"),
-          rightLeg:   findBone(model, "rightleg"),
-          leftArm:    findBone(model, "leftarm"),
-          rightArm:   findBone(model, "rightarm"),
-          leftFore:   findBone(model, "leftforearm"),
-          rightFore:  findBone(model, "rightforearm")
+          hips:       matchBone(model, ["hips", "pelvis", "root", "hip"]),
+          spine:      matchBone(model, ["spine1", "spine_01", "spine", "chest", "upperchest"]),
+          head:       matchBone(model, ["head", "neck"]),
+          leftUpLeg:  matchBone(model, ["leftupleg", "left_upper_leg", "thigh_l", "l_thigh", "upleg_l", "leftthigh"]),
+          rightUpLeg: matchBone(model, ["rightupleg", "right_upper_leg", "thigh_r", "r_thigh", "upleg_r", "rightthigh"]),
+          leftLeg:    matchBone(model, ["leftleg", "left_lower_leg", "calf_l", "l_calf", "shin_l", "leftcalf"]),
+          rightLeg:   matchBone(model, ["rightleg", "right_lower_leg", "calf_r", "r_calf", "shin_r", "rightcalf"]),
+          leftArm:    matchBone(model, ["leftarm", "left_upper_arm", "upperarm_l", "l_upperarm", "arm_l", "leftupperarm"]),
+          rightArm:   matchBone(model, ["rightarm", "right_upper_arm", "upperarm_r", "r_upperarm", "arm_r", "rightupperarm"]),
+          leftFore:   matchBone(model, ["leftforearm", "left_lower_arm", "forearm_l", "l_forearm", "lowerarm_l", "leftlowerarm"]),
+          rightFore:  matchBone(model, ["rightforearm", "right_lower_arm", "forearm_r", "r_forearm", "lowerarm_r", "rightlowerarm"])
         };
 
-        // Relax T-Pose arms down naturally by the sides
-        if (bones.leftArm)  bones.leftArm.rotation.z  =  1.22;
-        if (bones.rightArm) bones.rightArm.rotation.z = -1.22;
+        // Lower T-pose arms down along the sides naturally
+        if (bones.leftArm)  bones.leftArm.rotation.z  =  1.24;
+        if (bones.rightArm) bones.rightArm.rotation.z = -1.24;
 
-        player.add(model);
+        // Slight natural relaxed bend at elbows
+        if (bones.leftFore)  bones.leftFore.rotation.y  = -0.25;
+        if (bones.rightFore) bones.rightFore.rotation.y =  0.25;
+
+        avatarPivot.add(model);
         player.userData.loaded = true;
+        player.userData.model = model;
         player.userData.bones = bones;
         player.userData.baseHipsY = bones.hips ? bones.hips.position.y : 0;
+        player.userData.baseModelY = model.position.y;
 
         loadStatus.style.display = "none";
       },
@@ -935,7 +970,7 @@
         }
       },
       (err) => {
-        const msg = (err && err.message) ? err.message : String(err || "file not found");
+        const msg = (err && err.message) ? err.message : String(err || "check file");
         loadStatus.textContent = `Error loading model.glb: ${msg}`;
       }
     );
@@ -944,39 +979,76 @@
       if (!player.userData.loaded) return;
       const u = player.userData;
       const b = u.bones;
-      u.breathPhase += dt * 1.9;
-      const breath = Math.sin(u.breathPhase) * 0.014;
+
+      u.breathPhase += dt * 2.0;
+      const breath = Math.sin(u.breathPhase);
+
+      const targetBlend = isMoving && !isSitting ? 1 : 0;
+      u.walkBlend = THREE.MathUtils.lerp(u.walkBlend, targetBlend, Math.min(1, dt * 11));
 
       if (isSitting) {
-        if (b.hips)       b.hips.position.y       = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY - 0.36, 0.14);
+        avatarPivot.position.y = THREE.MathUtils.lerp(avatarPivot.position.y, -0.34, 0.14);
+        avatarPivot.rotation.z = THREE.MathUtils.lerp(avatarPivot.rotation.z, 0, 0.14);
+        if (b.hips)       b.hips.position.y       = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY - 0.12, 0.14);
         if (b.leftUpLeg)  b.leftUpLeg.rotation.x  = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x,  -1.45, 0.14);
         if (b.rightUpLeg) b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, -1.45, 0.14);
-        if (b.leftLeg)    b.leftLeg.rotation.x    = THREE.MathUtils.lerp(b.leftLeg.rotation.x,     1.45, 0.14);
-        if (b.rightLeg)   b.rightLeg.rotation.x   = THREE.MathUtils.lerp(b.rightLeg.rotation.x,    1.45, 0.14);
-        if (b.leftArm)    b.leftArm.rotation.x    = THREE.MathUtils.lerp(b.leftArm.rotation.x,    -0.42, 0.12);
-        if (b.rightArm)   b.rightArm.rotation.x   = THREE.MathUtils.lerp(b.rightArm.rotation.x,   -0.42, 0.12);
-      } else {
-        if (b.hips) b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY, 0.16);
+        if (b.leftLeg)    b.leftLeg.rotation.x    = THREE.MathUtils.lerp(b.leftLeg.rotation.x,     1.42, 0.14);
+        if (b.rightLeg)   b.rightLeg.rotation.x   = THREE.MathUtils.lerp(b.rightLeg.rotation.x,    1.42, 0.14);
+        if (b.leftArm)    b.leftArm.rotation.x    = THREE.MathUtils.lerp(b.leftArm.rotation.x,    -0.35, 0.12);
+        if (b.rightArm)   b.rightArm.rotation.x   = THREE.MathUtils.lerp(b.rightArm.rotation.x,   -0.35, 0.12);
+        if (b.leftFore)   b.leftFore.rotation.x   = THREE.MathUtils.lerp(b.leftFore.rotation.x,   -0.45, 0.12);
+        if (b.rightFore)  b.rightFore.rotation.x  = THREE.MathUtils.lerp(b.rightFore.rotation.x,  -0.45, 0.12);
+        return;
+      }
 
-        if (isMoving) {
-          u.walkCycle += dt * 8.8;
-          const s = Math.sin(u.walkCycle), c = Math.cos(u.walkCycle);
-          if (b.leftUpLeg)  b.leftUpLeg.rotation.x  =  s * 0.46;
-          if (b.rightUpLeg) b.rightUpLeg.rotation.x = -s * 0.46;
-          if (b.leftLeg)    b.leftLeg.rotation.x    = Math.max(0, -c * 0.58);
-          if (b.rightLeg)   b.rightLeg.rotation.x   = Math.max(0,  c * 0.58);
-          if (b.leftArm)    b.leftArm.rotation.x    = -s * 0.32;
-          if (b.rightArm)   b.rightArm.rotation.x   =  s * 0.32;
-          if (b.spine)      b.spine.rotation.y      =  s * 0.06;
-        } else {
-          if (b.leftUpLeg)  b.leftUpLeg.rotation.x  = THREE.MathUtils.lerp(b.leftUpLeg.rotation.x,  0, 0.15);
-          if (b.rightUpLeg) b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, 0, 0.15);
-          if (b.leftLeg)    b.leftLeg.rotation.x    = THREE.MathUtils.lerp(b.leftLeg.rotation.x,    0, 0.15);
-          if (b.rightLeg)   b.rightLeg.rotation.x   = THREE.MathUtils.lerp(b.rightLeg.rotation.x,   0, 0.15);
-          if (b.leftArm)    b.leftArm.rotation.x    = THREE.MathUtils.lerp(b.leftArm.rotation.x,    breath, 0.12);
-          if (b.rightArm)   b.rightArm.rotation.x   = THREE.MathUtils.lerp(b.rightArm.rotation.x,   breath, 0.12);
-          if (b.spine)      b.spine.rotation.y      = THREE.MathUtils.lerp(b.spine.rotation.y,      0, 0.12);
-        }
+      if (isMoving) {
+        u.walkCycle += dt * 9.4;
+      }
+
+      const ph = u.walkCycle;
+      const s = Math.sin(ph);
+      const c = Math.cos(ph);
+      const bounce = Math.abs(Math.sin(ph)) * 0.032; // double-frequency natural walk bounce
+      const wb = u.walkBlend;
+
+      // Subtle whole-body stride bounce & lateral weight shift (works even if leg bones differ)
+      avatarPivot.position.y = bounce * wb;
+      avatarPivot.rotation.z = -s * 0.022 * wb;
+
+      if (b.hips) {
+        b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY + breath * 0.004, 0.16);
+        b.hips.rotation.y = s * 0.055 * wb;
+      }
+
+      // Opposite leg swing + natural knee bend during swing phase
+      if (b.leftUpLeg)  b.leftUpLeg.rotation.x  =  s * 0.52 * wb;
+      if (b.rightUpLeg) b.rightUpLeg.rotation.x = -s * 0.52 * wb;
+
+      if (b.leftLeg)    b.leftLeg.rotation.x    = Math.max(0, -c * 0.65) * wb;
+      if (b.rightLeg)   b.rightLeg.rotation.x   = Math.max(0,  c * 0.65) * wb;
+
+      // Opposite arm swing + gentle forearm bend when walking, relaxed breathing when standing
+      const idleArmLift = breath * 0.025;
+      if (b.leftArm) {
+        b.leftArm.rotation.x = (-s * 0.38 * wb) + idleArmLift * (1 - wb * 0.5);
+        b.leftArm.rotation.z = THREE.MathUtils.lerp(b.leftArm.rotation.z, 1.24, 0.15);
+      }
+      if (b.rightArm) {
+        b.rightArm.rotation.x = (s * 0.38 * wb) + idleArmLift * (1 - wb * 0.5);
+        b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, -1.24, 0.15);
+      }
+
+      if (b.leftFore)  b.leftFore.rotation.x  = -0.28 * wb + breath * 0.02;
+      if (b.rightFore) b.rightFore.rotation.x = -0.28 * wb + breath * 0.02;
+
+      // Counter-rotating torso & calm head stabilization
+      if (b.spine) {
+        b.spine.rotation.y = -s * 0.065 * wb;
+        b.spine.rotation.x = 0.03 * wb + breath * 0.015;
+      }
+      if (b.head) {
+        b.head.rotation.y = s * 0.03 * wb;
+        b.head.rotation.x = -0.02 * wb;
       }
     }
 
