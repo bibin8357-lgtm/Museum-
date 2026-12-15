@@ -883,7 +883,6 @@
     const loadStatus = document.getElementById("load-status");
     const gltfLoader = new THREE.GLTFLoader();
 
-    // Normalize bone names so "LeftUpperArm", "left_upper_arm", "upperarm_l", "LeftUpLeg", etc. all match
     function normBone(name) {
       return name
         .toLowerCase()
@@ -947,12 +946,8 @@
         };
 
         // Lower T-pose arms down along the sides naturally
-        if (bones.leftArm)  bones.leftArm.rotation.z  =  1.24;
-        if (bones.rightArm) bones.rightArm.rotation.z = -1.24;
-
-        // Slight natural relaxed bend at elbows
-        if (bones.leftFore)  bones.leftFore.rotation.y  = -0.25;
-        if (bones.rightFore) bones.rightFore.rotation.y =  0.25;
+        if (bones.leftArm)  bones.leftArm.rotation.x  =  1.25;
+        if (bones.rightArm) bones.rightArm.rotation.x = -1.25;
 
         avatarPivot.add(model);
         player.userData.loaded = true;
@@ -994,61 +989,47 @@
         if (b.rightUpLeg) b.rightUpLeg.rotation.x = THREE.MathUtils.lerp(b.rightUpLeg.rotation.x, -1.45, 0.14);
         if (b.leftLeg)    b.leftLeg.rotation.x    = THREE.MathUtils.lerp(b.leftLeg.rotation.x,     1.42, 0.14);
         if (b.rightLeg)   b.rightLeg.rotation.x   = THREE.MathUtils.lerp(b.rightLeg.rotation.x,    1.42, 0.14);
-        if (b.leftArm)    b.leftArm.rotation.x    = THREE.MathUtils.lerp(b.leftArm.rotation.x,    -0.35, 0.12);
-        if (b.rightArm)   b.rightArm.rotation.x   = THREE.MathUtils.lerp(b.rightArm.rotation.x,   -0.35, 0.12);
-        if (b.leftFore)   b.leftFore.rotation.x   = THREE.MathUtils.lerp(b.leftFore.rotation.x,   -0.45, 0.12);
-        if (b.rightFore)  b.rightFore.rotation.x  = THREE.MathUtils.lerp(b.rightFore.rotation.x,  -0.45, 0.12);
         return;
       }
 
       if (isMoving) {
-        u.walkCycle += dt * 9.4;
+        u.walkCycle += dt * 9.2;
       }
 
       const ph = u.walkCycle;
       const s = Math.sin(ph);
       const c = Math.cos(ph);
-      const bounce = Math.abs(Math.sin(ph)) * 0.032; // double-frequency natural walk bounce
+      const bounce = Math.abs(Math.sin(ph)) * 0.03;
       const wb = u.walkBlend;
 
-      // Subtle whole-body stride bounce & lateral weight shift (works even if leg bones differ)
       avatarPivot.position.y = bounce * wb;
-      avatarPivot.rotation.z = -s * 0.022 * wb;
+      avatarPivot.rotation.z = -s * 0.02 * wb;
 
       if (b.hips) {
         b.hips.position.y = THREE.MathUtils.lerp(b.hips.position.y, u.baseHipsY + breath * 0.004, 0.16);
-        b.hips.rotation.y = s * 0.055 * wb;
+        b.hips.rotation.y = s * 0.05 * wb;
       }
 
-      // Opposite leg swing + natural knee bend during swing phase
-      if (b.leftUpLeg)  b.leftUpLeg.rotation.x  =  s * 0.52 * wb;
-      if (b.rightUpLeg) b.rightUpLeg.rotation.x = -s * 0.52 * wb;
+      if (b.leftUpLeg)  b.leftUpLeg.rotation.x  =  s * 0.48 * wb;
+      if (b.rightUpLeg) b.rightUpLeg.rotation.x = -s * 0.48 * wb;
 
-      if (b.leftLeg)    b.leftLeg.rotation.x    = Math.max(0, -c * 0.65) * wb;
-      if (b.rightLeg)   b.rightLeg.rotation.x   = Math.max(0,  c * 0.65) * wb;
+      if (b.leftLeg)    b.leftLeg.rotation.x    = Math.max(0, -c * 0.6) * wb;
+      if (b.rightLeg)   b.rightLeg.rotation.x   = Math.max(0,  c * 0.6) * wb;
 
-      // Opposite arm swing + gentle forearm bend when walking, relaxed breathing when standing
-      const idleArmLift = breath * 0.025;
+      const restLeftX  =  1.25 + breath * 0.02;
+      const restRightX = -1.25 - breath * 0.02;
+
       if (b.leftArm) {
-        b.leftArm.rotation.x = (-s * 0.38 * wb) + idleArmLift * (1 - wb * 0.5);
-        b.leftArm.rotation.z = THREE.MathUtils.lerp(b.leftArm.rotation.z, 1.24, 0.15);
+        b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, restLeftX, 0.18);
+        b.leftArm.rotation.z = s * 0.25 * wb;
       }
       if (b.rightArm) {
-        b.rightArm.rotation.x = (s * 0.38 * wb) + idleArmLift * (1 - wb * 0.5);
-        b.rightArm.rotation.z = THREE.MathUtils.lerp(b.rightArm.rotation.z, -1.24, 0.15);
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, restRightX, 0.18);
+        b.rightArm.rotation.z = -s * 0.25 * wb;
       }
 
-      if (b.leftFore)  b.leftFore.rotation.x  = -0.28 * wb + breath * 0.02;
-      if (b.rightFore) b.rightFore.rotation.x = -0.28 * wb + breath * 0.02;
-
-      // Counter-rotating torso & calm head stabilization
       if (b.spine) {
-        b.spine.rotation.y = -s * 0.065 * wb;
-        b.spine.rotation.x = 0.03 * wb + breath * 0.015;
-      }
-      if (b.head) {
-        b.head.rotation.y = s * 0.03 * wb;
-        b.head.rotation.x = -0.02 * wb;
+        b.spine.rotation.y = -s * 0.06 * wb;
       }
     }
 
