@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Our Memory Museum</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #111216; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; touch-action: none; }
+    #canvas-container { width: 100vw; height: 100vh; }
+
+    #hud-top {
+      position: fixed; top: 12px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 10; gap: 8px;
+    }
+    .pill {
+      pointer-events: auto; background: rgba(16,16,20,0.72); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 7px 13px;
+      border-radius: 999px; font-size: 12.5px; cursor: pointer;
+    }
+    #status {
+      position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+      background: rgba(16,16,20,0.84); padding: 6px 14px; border-radius: 999px;
+      font-size: 12px; color: #f5d38c; z-index: 10; pointer-events: none;
+      max-width: 92vw; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #action-btn {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: rgba(16,16,20,0.88); border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 13px;
+      display: none; z-index: 15; cursor: pointer;
+    }
+    #joy {
+      position: fixed; bottom: 18px; left: 18px; width: 104px; height: 104px;
+      border-radius: 50%; background: rgba(20,20,26,0.45); border: 1px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center; z-index: 15;
+    }
+    #knob {
+      width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.82);
+      pointer-events: none;
+    }
+    #modal {
+      position: fixed; inset: 0; background: rgba(10,10,14,0.86);
+      display: none; align-items: center; justify-content: center; z-index: 30; padding: 18px;
+    }
+    #modal.open { display: flex; }
+    .card {
+      background: #f8f7f4; color: #16161a; border: 6px solid #161619; border-radius: 6px;
+      max-width: 520px; width: 100%; padding: 16px; position: relative; text-align: center;
+    }
+    .card img { width: 100%; max-height: 55vh; object-fit: contain; background: #e8e6e0; margin-bottom: 10px; }
+    #close-modal {
+      position: absolute; top: -14px; right: -14px; width: 32px; height: 32px;
+      border-radius: 50%; border: none; background: #161619; color: #fff; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="hud-top">
+    <div class="pill" style="cursor:default;"><strong>Our Memory Museum</strong></div>
+    <div style="display:flex;gap:8px;">
+      <button class="pill" id="overview-btn">Layout View</button>
+      <button class="pill" id="flip-btn">Flip View</button>
+    </div>
+  </div>
+
+  <div id="status">Loading modal.glb...</div>
+  <button id="action-btn">Sit down</button>
+
+  <div id="joy"><div id="knob"></div></div>
+
+  <div id="modal">
+    <div class="card">
+      <button id="close-modal">✕</button>
+      <img id="m-img" src="" alt="" />
+      <h3 id="m-title"></h3>
+      <p id="m-note" style="margin-top:6px;font-size:14px;color:#333;"></p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+    const PHOTOS = Array.from({ length: 24 }, (_, i) => ({
+      src: "",
+      title: `Memory ${String(i + 1).padStart(2, "0")}`,
+      note: `Add your note for photo ${i + 1}.`
+    }));
+
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeceae4);
+    scene.fog = new THREE.Fog(0xeceae4, 28, 62);
+
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 120);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xfffdf8, 0xd4c5ad, 1.2));
+    const dirLight = new THREE.DirectionalLight(0xfff6e8, 0.7);
+    dirLight.position.set(10, 18, 12);
+    scene.add(dirLight);
+
+    // Lightweight Oak Floor
+    const fc = document.createElement("canvas");
+    fc.width = fc.height = 256;
+    const fctx = fc.getContext("2d");
+    fctx.fillStyle = "#c8a982";
+    fctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 8; i++) {
+      fctx.fillStyle = i % 2 ? "rgba(120,85,48,0.12)" : "rgba(255,240,215,0.1)";
+      fctx.fillRect(i * 32, 0, 32, 256);
+      fctx.fillStyle = "rgba(80,55,30,0.25)";
+      fctx.fillRect(i * 32, 0, 1, 256);
+    }
+    const floorTex = new THREE.CanvasTexture(fc);
+    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(8, 14);
+    floorTex.encoding = THREE.sRGBEncoding;
+
+    const ROOM_W = 24, ROOM_D = 44, W2 = 12, D2 = 22, WALL_H = 4.6;
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf5f4f0, roughness: 0.9 });
+    const darkWallMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.8 });
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x18181c, roughness: 0.5 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55 }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), new THREE.MeshBasicMaterial({ color: 0xfaf8f3 }));
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = WALL_H + 1.2;
+    scene.add(ceiling);
+
+    const colliders = [];
+    function addWall(x1, z1, x2, z2, h = WALL_H, t = 0.4, mat = wallMat, collide = true) {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(t, h, len), mat);
+      m.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
+      m.rotation.y = Math.atan2(dx, dz);
+      scene.add(m);
+      if (collide) colliders.push({ x1, z1, x2, z2, r: t / 2 });
+    }
+
+    addWall(-W2, -D2, W2, -D2, WALL_H + 1.2, 0.5, wallMat, false);
+    addWall(-W2,  D2, W2,  D2, WALL_H + 1.2, 0.5, wallMat, false);
+    addWall(-W2, -D2, -W2, D2, WALL_H + 1.2, 0.5, wallMat, false);
+    addWall( W2, -D2,  W2, D2, WALL_H + 1.2, 0.5, wallMat, false);
+
+    const curvePts = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI - 0.78 + (1.56 * i) / 10;
+      curvePts.push({ x: 8.5 + Math.cos(a) * 9.5, z: -1 + Math.sin(a) * 9.5, a });
+    }
+    for (let i = 0; i < 10; i++) addWall(curvePts[i].x, curvePts[i].z, curvePts[i + 1].x, curvePts[i + 1].z, WALL_H, 0.4, darkWallMat);
+
+    addWall(-9.5, -12, -2.5, -12);
+    addWall(-6.0, -12, -6.0, -17.5);
+    addWall( 4.0, -14.5, 9.5, -14.5);
+    addWall(-9.8,  10.5, -2.2, 10.5);
+    addWall(-6.0,  10.5, -6.0, 16.5);
+    addWall( 4.8,  13.5,  9.5, 13.5);
+
+    const benches = [];
+    function addBench(x, z, rotY) {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.7), benchMat);
+      top.position.y = 0.48; g.add(top);
+      [-0.95, 0.95].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.6), benchMat);
+        leg.position.set(lx, 0.21, 0); g.add(leg);
+      });
+      g.position.set(x, 0, z); g.rotation.y = rotY;
+      scene.add(g);
+      benches.push({ pos: new THREE.Vector3(x, 0, z), rotY });
+    }
+    addBench(0, -16, Math.PI);
+    addBench(2.0, -1, -Math.PI / 2);
+    addBench(-6.0, 7.8, 0);
+
+    const frames = [], loaderTex = new THREE.TextureLoader();
+    let pIdx = 0;
+    function addFrame(x, y, z, rotY, w, h) {
+      if (pIdx >= PHOTOS.length) return;
+      const p = PHOTOS[pIdx++];
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06), benchMat));
+
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 640;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#e6e2da"; ctx.fillRect(0, 0, 512, 640);
+      ctx.fillStyle = "#222"; ctx.font = "600 32px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`PHOTO ${String(pIdx).padStart(2, "0")}`, 256, 320);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      p._url = c.toDataURL();
+
+      const mat = new THREE.MeshBasicMaterial({ map: tex });
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.08, h - 0.08), mat);
+      art.position.z = 0.035;
+      art.userData.photo = p;
+      g.add(art);
+      frames.push(art);
+
+      if (p.src) {
+        p._url = p.src;
+        loaderTex.load(p.src, t => { t.encoding = THREE.sRGBEncoding; mat.map = t; mat.needsUpdate = true; });
+      }
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      scene.add(g);
+    }
+
+    addFrame(-3.2, 2.3, -D2 + 0.28, 0, 2.2, 2.7);
+    addFrame( 3.2, 2.3, -D2 + 0.28, 0, 2.2, 2.7);
+    [-14, -7, 0, 7, 14].forEach(z => addFrame(-W2 + 0.28, 2.2, z, Math.PI / 2, 1.9, 2.3));
+    [-14, -7, 0, 7, 14].forEach(z => addFrame( W2 - 0.28, 2.2, z, -Math.PI / 2, 1.9, 2.3));
+    [1, 4, 7].forEach(i => {
+      const p1 = curvePts[i], p2 = curvePts[i + 1];
+      const mx = (p1.x + p2.x) / 2, mz = (p1.z + p2.z) / 2, a = (p1.a + p2.a) / 2;
+      addFrame(mx - Math.cos(a) * 0.24, 2.2, mz - Math.sin(a) * 0.24, Math.atan2(-Math.cos(a), -Math.sin(a)), 1.8, 2.2);
+    });
+    addFrame(-6.0, 2.2, -12.22, 0, 2.0, 2.2);
+    addFrame(-6.0, 2.2,  10.28, Math.PI, 2.0, 2.2);
+
+    // Visitor Avatar Container
+    const player = new THREE.Group();
+    player.position.set(0, 0, 17);
+    const visitorRig = new THREE.Group();
+    player.add(visitorRig);
+    scene.add(player);
+
+    const statusEl = document.getElementById("status");
+    let bones = {}, baseHipsY = 0, avatarReady = false, walkPhase = 0;
+
+    new THREE.GLTFLoader().load(
+      "./modal.glb",
+      (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const h = box.getSize(new THREE.Vector3()).y || 1.72;
+        model.scale.setScalar(1.72 / h);
+        box.setFromObject(model);
+        model.position.y = -box.min.y;
+
+        model.traverse(o => {
+          if (o.isBone) {
+            const n = o.name.toLowerCase();
+            if (!bones.hips && (n.includes("hips") || n.includes("pelvis"))) bones.hips = o;
+            if (!bones.spine && n.includes("spine")) bones.spine = o;
+            if (!bones.lUp && (n.includes("leftupleg") || n.includes("thigh_l") || n.includes("l_thigh"))) bones.lUp = o;
+            if (!bones.rUp && (n.includes("rightupleg") || n.includes("thigh_r") || n.includes("r_thigh"))) bones.rUp = o;
+            if (!bones.lLow && (n.includes("leftleg") || n.includes("calf_l") || n.includes("l_calf") || n.includes("shin_l"))) bones.lLow = o;
+            if (!bones.rLow && (n.includes("rightleg") || n.includes("calf_r") || n.includes("r_calf") || n.includes("shin_r"))) bones.rLow = o;
+            if (!bones.lArm && (n.includes("leftarm") || n.includes("upperarm_l") || n.includes("l_upperarm"))) bones.lArm = o;
+            if (!bones.rArm && (n.includes("rightarm") || n.includes("upperarm_r") || n.includes("r_upperarm"))) bones.rArm = o;
+          }
+        });
+
+        if (bones.lArm) bones.lArm.rotation.z = 1.15;
+        if (bones.rArm) bones.rArm.rotation.z = -1.15;
+        baseHipsY = bones.hips ? bones.hips.position.y : 0;
+
+        visitorRig.add(model);
+        avatarReady = true;
+        statusEl.style.display = "none";
+      },
+      undefined,
+      (err) => {
+        statusEl.textContent = "Error loading modal.glb: " + (err && err.message ? err.message : "check file");
+      }
+    );
+
+    const keys = {}, joy = { x: 0, y: 0 };
+    let camYaw = 0, camPitch = 0.22, camDist = 4.4, overview = false, satBench = null, nearBench = null;
+
+    addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+    addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    const joyEl = document.getElementById("joy"), knobEl = document.getElementById("knob");
+    let joyId = null;
+    function setJoy(cx, cy) {
+      const r = joyEl.getBoundingClientRect(), maxR = 32;
+      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      knobEl.style.transform = `translate(${dx}px,${dy}px)`;
+      joy.x = dx / maxR; joy.y = -dy / maxR;
+    }
+    joyEl.addEventListener("pointerdown", e => { e.stopPropagation(); joyId = e.pointerId; joyEl.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+    joyEl.addEventListener("pointermove", e => { if (e.pointerId === joyId) setJoy(e.clientX, e.clientY); });
+    const endJoy = e => { if (e.pointerId === joyId) { joyId = null; joy.x = joy.y = 0; knobEl.style.transform = ""; } };
+    joyEl.addEventListener("pointerup", endJoy); joyEl.addEventListener("pointercancel", endJoy);
+
+    let dragId = null, startP = { x: 0, y: 0 }, lastP = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => { dragId = e.pointerId; startP = lastP = { x: e.clientX, y: e.clientY }; });
+    addEventListener("pointermove", e => {
+      if (e.pointerId !== dragId || overview) return;
+      camYaw -= (e.clientX - lastP.x) * 0.006;
+      camPitch = Math.max(0.05, Math.min(0.75, camPitch + (e.clientY - lastP.y) * 0.005));
+      lastP = { x: e.clientX, y: e.clientY };
+    });
+    addEventListener("pointerup", e => {
+      if (e.pointerId !== dragId) return; dragId = null;
+      if (Math.hypot(e.clientX - startP.x, e.clientY - startP.y) < 8) {
+        const rc = new THREE.Raycaster(), ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        rc.setFromCamera(ndc, camera);
+        const hit = rc.intersectObjects(frames)[0];
+        if (hit) {
+          const p = hit.object.userData.photo;
+          document.getElementById("m-img").src = p._url;
+          document.getElementById("m-title").textContent = p.title;
+          document.getElementById("m-note").textContent = p.note;
+          document.getElementById("modal").classList.add("open");
+        }
+      }
+    });
+
+    document.getElementById("close-modal").onclick = () => document.getElementById("modal").classList.remove("open");
+    document.getElementById("flip-btn").onclick = () => { camYaw += Math.PI; };
+    document.getElementById("overview-btn").onclick = () => { overview = !overview; ceiling.visible = !overview; };
+
+    const actBtn = document.getElementById("action-btn");
+    actBtn.onclick = () => { satBench = satBench ? null : nearBench; };
+
+    function collidePos(pos) {
+      pos.x = THREE.MathUtils.clamp(pos.x, -W2 + 0.7, W2 - 0.7);
+      pos.z = THREE.MathUtils.clamp(pos.z, -D2 + 0.7, D2 - 0.7);
+      for (const w of colliders) {
+        const vx = w.x2 - w.x1, vz = w.z2 - w.z1, l2 = vx * vx + vz * vz;
+        const t = Math.max(0, Math.min(1, l2 ? ((pos.x - w.x1) * vx + (pos.z - w.z1) * vz) / l2 : 0));
+        const dx = pos.x - (w.x1 + t * vx), dz = pos.z - (w.z1 + t * vz), d = Math.hypot(dx, dz), minD = 0.42 + w.r;
+        if (d < minD && d > 0.0001) { pos.x += (dx / d) * (minD - d); pos.z += (dz / d) * (minD - d); }
+      }
+    }
+
+    const clock = new THREE.Clock();
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      let moving = false;
+
+      if (satBench) {
+        player.position.lerp(satBench.pos, 0.15);
+        player.rotation.y = satBench.rotY;
+        actBtn.textContent = "Stand up"; actBtn.style.display = "block";
+      } else {
+        const iy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + joy.y;
+        const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x;
+        const mag = Math.hypot(ix, iy);
+        if (mag > 0.1) {
+          const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+          const rgt = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+          const mv = new THREE.Vector3().addScaledVector(fwd, iy).addScaledVector(rgt, ix).normalize();
+          player.position.addScaledVector(mv, Math.min(1, mag) * 5.2 * dt);
+          collidePos(player.position);
+          player.rotation.y = Math.atan2(mv.x, mv.z);
+          moving = true;
+        }
+        nearBench = benches.find(b => player.position.distanceTo(b.pos) < 2.5) || null;
+        actBtn.textContent = "Sit down";
+        actBtn.style.display = nearBench ? "block" : "none";
+      }
+
+      if (avatarReady) {
+        if (satBench) {
+          visitorRig.position.y = THREE.MathUtils.lerp(visitorRig.position.y, -0.32, 0.15);
+          if (bones.hips) bones.hips.position.y = baseHipsY - 0.25;
+          if (bones.lUp) bones.lUp.rotation.x = -1.45;
+          if (bones.rUp) bones.rUp.rotation.x = -1.45;
+          if (bones.lLow) bones.lLow.rotation.x = 1.45;
+          if (bones.rLow) bones.rLow.rotation.x = 1.45;
+        } else {
+          if (bones.hips) bones.hips.position.y = baseHipsY;
+          if (moving) {
+            walkPhase += dt * 9.0;
+            const s = Math.sin(walkPhase), c = Math.cos(walkPhase);
+            visitorRig.position.y = Math.abs(s) * 0.035;
+            visitorRig.rotation.z = s * 0.025;
+            if (bones.lUp) bones.lUp.rotation.x = s * 0.45;
+            if (bones.rUp) bones.rUp.rotation.x = -s * 0.45;
+            if (bones.lLow) bones.lLow.rotation.x = Math.max(0, -c * 0.55);
+            if (bones.rLow) bones.rLow.rotation.x = Math.max(0, c * 0.55);
+            if (bones.lArm) bones.lArm.rotation.x = -s * 0.32;
+            if (bones.rArm) bones.rArm.rotation.x = s * 0.32;
+          } else {
+            visitorRig.position.y *= 0.85;
+            visitorRig.rotation.z *= 0.85;
+            [bones.lUp, bones.rUp, bones.lLow, bones.rLow, bones.lArm, bones.rArm].forEach(b => { if (b) b.rotation.x *= 0.85; });
+          }
+        }
+      }
+
+      if (overview) {
+        camera.position.lerp(new THREE.Vector3(0, 32, 28), 0.1);
+        camera.lookAt(0, 0, 0);
+      } else {
+        const focus = player.position.clone(); focus.y = 1.45;
+        const camGoal = new THREE.Vector3(
+          focus.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+          focus.y + Math.sin(camPitch) * camDist,
+          focus.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+        );
+        camera.position.lerp(camGoal, 0.15);
+        camera.lookAt(focus);
+      }
+      renderer.render(scene, camera);
+    }
+    loop();
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
