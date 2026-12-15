@@ -353,34 +353,34 @@
     const scene = new THREE.Scene();
 
     const skyCanvas = document.createElement("canvas");
-    skyCanvas.width = 32; skyCanvas.height = 256;
+    skyCanvas.width = 24; skyCanvas.height = 192;
     const sctx = skyCanvas.getContext("2d");
-    const sg = sctx.createLinearGradient(0, 0, 0, 256);
-    sg.addColorStop(0.0, "#16243d");
-    sg.addColorStop(0.32, "#465c7a");
-    sg.addColorStop(0.62, "#c89d7c");
-    sg.addColorStop(0.84, "#f4cfa4");
-    sg.addColorStop(1.0, "#fff2dc");
+    const sg = sctx.createLinearGradient(0, 0, 0, 192);
+    sg.addColorStop(0.0, "#15233b");
+    sg.addColorStop(0.32, "#465e7c");
+    sg.addColorStop(0.62, "#cc9b72");
+    sg.addColorStop(0.84, "#f5ce9e");
+    sg.addColorStop(1.0, "#fff2da");
     sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, 32, 256);
+    sctx.fillRect(0, 0, 24, 192);
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.encoding = THREE.sRGBEncoding;
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(0xf2ece1, 0.0085);
+    scene.fog = new THREE.FogExp2(0xf2ece0, 0.0082);
 
-    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 170);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", stencil: false });
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 150);
+    let currentDpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(currentDpr);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.physicallyCorrectLights = true;
     container.appendChild(renderer.domElement);
 
-    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
@@ -397,7 +397,7 @@
     }
 
     function makeOakPlankTextures() {
-      const S = 1024;
+      const S = 512;
       const c = document.createElement("canvas");
       const r = document.createElement("canvas");
       const b = document.createElement("canvas");
@@ -408,43 +408,40 @@
       const numPlanks = 12, pw = S / numPlanks;
       for (let i = 0; i < numPlanks; i++) {
         const x = i * pw;
-        const tone = (Math.random() - 0.5) * 28;
-        const baseR = 186 + tone, baseG = 144 + tone * 0.85, baseB = 98 + tone * 0.65;
+        const tone = (Math.random() - 0.5) * 30;
+        const baseR = 188 + tone, baseG = 142 + tone * 0.85, baseB = 94 + tone * 0.62;
         ctx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
         ctx.fillRect(x, 0, pw, S);
 
-        const roughVal = 72 + Math.floor(Math.random() * 26);
+        const roughVal = 76 + Math.floor(Math.random() * 24);
         rctx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
         rctx.fillRect(x, 0, pw, S);
 
-        bctx.fillStyle = "rgb(140,140,140)";
+        bctx.fillStyle = "rgb(138,138,138)";
         bctx.fillRect(x, 0, pw, S);
 
-        for (let g = 0; g < 38; g++) {
+        for (let g = 0; g < 24; g++) {
           const gx = x + Math.random() * pw;
-          const gw = 1 + Math.random() * 2;
-          ctx.fillStyle = Math.random() > 0.45 ? "rgba(72,42,18,0.1)" : "rgba(255,238,206,0.07)";
-          ctx.fillRect(gx, 0, gw, S);
-          rctx.fillStyle = Math.random() > 0.5 ? "rgba(50,50,50,0.12)" : "rgba(185,185,185,0.1)";
-          rctx.fillRect(gx, 0, gw, S);
-          bctx.fillStyle = Math.random() > 0.5 ? "rgba(112,112,112,0.18)" : "rgba(168,168,168,0.18)";
-          bctx.fillRect(gx, 0, gw, S);
+          ctx.fillStyle = Math.random() > 0.45 ? "rgba(68,38,14,0.11)" : "rgba(255,238,204,0.07)";
+          ctx.fillRect(gx, 0, 1.5, S);
+          bctx.fillStyle = Math.random() > 0.5 ? "rgba(110,110,110,0.18)" : "rgba(168,168,168,0.18)";
+          bctx.fillRect(gx, 0, 1.5, S);
         }
 
-        const jointY = Math.floor(Math.random() * (S - 100)) + 50;
-        ctx.fillStyle = "rgba(42,26,12,0.44)";
-        ctx.fillRect(x, jointY, pw, 2.5);
-        rctx.fillStyle = "rgb(228,228,228)";
-        rctx.fillRect(x, jointY, pw, 2.5);
+        const jointY = Math.floor(Math.random() * (S - 80)) + 40;
+        ctx.fillStyle = "rgba(40,24,10,0.45)";
+        ctx.fillRect(x, jointY, pw, 2);
+        rctx.fillStyle = "rgb(225,225,225)";
+        rctx.fillRect(x, jointY, pw, 2);
         bctx.fillStyle = "rgb(25,25,25)";
-        bctx.fillRect(x, jointY, pw, 2.5);
+        bctx.fillRect(x, jointY, pw, 2);
 
-        ctx.fillStyle = "rgba(38,24,11,0.48)";
-        ctx.fillRect(x, 0, 2.5, S);
-        rctx.fillStyle = "rgb(235,235,235)";
-        rctx.fillRect(x, 0, 2.5, S);
-        bctx.fillStyle = "rgb(18,18,18)";
-        bctx.fillRect(x, 0, 2.5, S);
+        ctx.fillStyle = "rgba(35,20,8,0.5)";
+        ctx.fillRect(x, 0, 2, S);
+        rctx.fillStyle = "rgb(232,232,232)";
+        rctx.fillRect(x, 0, 2, S);
+        bctx.fillStyle = "rgb(20,20,20)";
+        bctx.fillRect(x, 0, 2, S);
       }
 
       return {
@@ -455,7 +452,7 @@
     }
 
     function makePlasterTextures(hex, repX = 4, repY = 2) {
-      const S = 512;
+      const S = 256;
       const c = document.createElement("canvas");
       const b = document.createElement("canvas");
       c.width = b.width = S; c.height = b.height = S;
@@ -466,12 +463,12 @@
       bctx.fillStyle = "rgb(128,128,128)";
       bctx.fillRect(0, 0, S, S);
 
-      for (let i = 0; i < 4500; i++) {
-        const px = Math.random() * S, py = Math.random() * S, sz = 1 + Math.random() * 2;
-        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.028)";
-        ctx.fillRect(px, py, sz, sz);
+      for (let i = 0; i < 1800; i++) {
+        const px = Math.random() * S, py = Math.random() * S;
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.036)" : "rgba(0,0,0,0.03)";
+        ctx.fillRect(px, py, 2, 2);
         bctx.fillStyle = Math.random() > 0.5 ? "rgba(155,155,155,0.22)" : "rgba(95,95,95,0.22)";
-        bctx.fillRect(px, py, sz, sz);
+        bctx.fillRect(px, py, 2, 2);
       }
 
       return {
@@ -481,21 +478,21 @@
     }
 
     function makeMarbleTextures() {
-      const S = 512;
+      const S = 256;
       const c = document.createElement("canvas");
       const b = document.createElement("canvas");
       c.width = b.width = S; c.height = b.height = S;
       const ctx = c.getContext("2d"), bctx = b.getContext("2d");
 
-      ctx.fillStyle = "#f2efe9";
+      ctx.fillStyle = "#f3f0ea";
       ctx.fillRect(0, 0, S, S);
       bctx.fillStyle = "rgb(132,132,132)";
       bctx.fillRect(0, 0, S, S);
 
-      for (let v = 0; v < 28; v++) {
-        const alpha = 0.07 + Math.random() * 0.16;
-        ctx.strokeStyle = v % 3 === 0 ? `rgba(178, 152, 114, ${alpha})` : `rgba(122, 117, 110, ${alpha})`;
-        ctx.lineWidth = 0.8 + Math.random() * 2.6;
+      for (let v = 0; v < 18; v++) {
+        const alpha = 0.08 + Math.random() * 0.16;
+        ctx.strokeStyle = v % 3 === 0 ? `rgba(178, 150, 108, ${alpha})` : `rgba(118, 112, 105, ${alpha})`;
+        ctx.lineWidth = 1 + Math.random() * 2;
         bctx.strokeStyle = "rgba(108,108,108,0.18)";
         bctx.lineWidth = ctx.lineWidth;
 
@@ -504,8 +501,8 @@
         let x = Math.random() * S, y = 0;
         ctx.moveTo(x, y); bctx.moveTo(x, y);
         while (y < S) {
-          y += 26;
-          x += (Math.random() - 0.5) * 44;
+          y += 28;
+          x += (Math.random() - 0.5) * 36;
           ctx.lineTo(x, y); bctx.lineTo(x, y);
         }
         ctx.stroke(); bctx.stroke();
@@ -519,67 +516,58 @@
 
     function makeSpotWashTexture() {
       const c = document.createElement("canvas");
-      c.width = 256; c.height = 256;
+      c.width = 128; c.height = 128;
       const ctx = c.getContext("2d");
-      const g = ctx.createRadialGradient(128, 60, 8, 128, 128, 125);
+      const g = ctx.createRadialGradient(64, 30, 4, 64, 64, 62);
       g.addColorStop(0, "rgba(255, 246, 224, 0.36)");
-      g.addColorStop(0.5, "rgba(255, 240, 208, 0.13)");
+      g.addColorStop(0.5, "rgba(255, 240, 208, 0.12)");
       g.addColorStop(1, "rgba(255, 240, 208, 0)");
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillRect(0, 0, 128, 128);
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     }
 
     const { colorTex: oakColor, roughTex: oakRough, bumpTex: oakBump } = makeOakPlankTextures();
-    const whitePlaster = makePlasterTextures("#f4f1eb");
-    const darkPlaster = makePlasterTextures("#1e2026");
+    const whitePlaster = makePlasterTextures("#f5f2ec");
+    const darkPlaster = makePlasterTextures("#1c1e24");
     const marble = makeMarbleTextures();
     const spotWashTex = makeSpotWashTexture();
 
-    const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xd8c3a2, 1.42);
+    const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xd8c2a0, 1.35);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff1d8, 2.45);
+    const sunLight = new THREE.DirectionalLight(0xfff0d4, 1.85);
     sunLight.position.set(20, 34, 16);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.mapSize.set(1024, 1024);
     sunLight.shadow.camera.near = 4;
-    sunLight.shadow.camera.far = 90;
+    sunLight.shadow.camera.far = 85;
     sunLight.shadow.camera.left = -26;
     sunLight.shadow.camera.right = 26;
     sunLight.shadow.camera.top = 34;
     sunLight.shadow.camera.bottom = -34;
-    sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.normalBias = 0.02;
+    sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
-
-    [[0, 8.2, -21], [-8.5, 8.2, -4], [8.0, 8.2, -1], [0, 8.2, 12], [0, 8.2, 22]].forEach(([x, y, z]) => {
-      const pl = new THREE.PointLight(0xffe8c6, 15, 30, 1.6);
-      pl.position.set(x, y, z);
-      scene.add(pl);
-    });
 
     const ROOM_W = 30, ROOM_D = 56;
     const W2 = ROOM_W / 2, D2 = ROOM_D / 2;
     const OUTER_H = 9.5, PART_H = 4.6;
 
-    const floorMat = new THREE.MeshPhysicalMaterial({
+    const floorMat = new THREE.MeshStandardMaterial({
       map: oakColor,
       roughnessMap: oakRough,
       bumpMap: oakBump,
-      bumpScale: 0.012,
-      roughness: 0.34,
-      metalness: 0.04,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.28,
+      bumpScale: 0.01,
+      roughness: 0.38,
+      metalness: 0.05,
       envMapIntensity: 1.05
     });
     const wallMat = new THREE.MeshStandardMaterial({
       map: whitePlaster.colorTex,
       bumpMap: whitePlaster.bumpTex,
-      bumpScale: 0.008,
+      bumpScale: 0.007,
       roughness: 0.85,
       metalness: 0.02,
       envMapIntensity: 0.8
@@ -587,39 +575,35 @@
     const darkWallMat = new THREE.MeshStandardMaterial({
       map: darkPlaster.colorTex,
       bumpMap: darkPlaster.bumpTex,
-      bumpScale: 0.008,
+      bumpScale: 0.007,
       roughness: 0.78,
-      metalness: 0.07,
+      metalness: 0.08,
       envMapIntensity: 0.85
     });
-    const marbleMat = new THREE.MeshPhysicalMaterial({
+    const marbleMat = new THREE.MeshStandardMaterial({
       map: marble.colorTex,
       bumpMap: marble.bumpTex,
-      bumpScale: 0.006,
-      roughness: 0.16,
-      metalness: 0.05,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
+      bumpScale: 0.005,
+      roughness: 0.18,
+      metalness: 0.06,
       envMapIntensity: 1.25
     });
     const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xdcb466,
+      color: 0xe0b662,
       roughness: 0.22,
       metalness: 0.92,
       envMapIntensity: 1.4
     });
     const darkMetalMat = new THREE.MeshStandardMaterial({
-      color: 0x16171c,
+      color: 0x15161b,
       roughness: 0.32,
       metalness: 0.82,
       envMapIntensity: 1.1
     });
-    const leatherMat = new THREE.MeshPhysicalMaterial({
-      color: 0x16161a,
-      roughness: 0.36,
-      metalness: 0.06,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.36,
+    const leatherMat = new THREE.MeshStandardMaterial({
+      color: 0x151519,
+      roughness: 0.38,
+      metalness: 0.08,
       envMapIntensity: 0.95
     });
     const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xede9e0, roughness: 0.88, envMapIntensity: 0.75 });
@@ -630,13 +614,15 @@
     scene.add(floor);
 
     const ceilingGroup = new THREE.Group();
+    const deckGeo = new THREE.BoxGeometry(8, 0.5, ROOM_D);
     [-11, 11].forEach(x => {
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, ROOM_D), ceilingMat);
+      const deck = new THREE.Mesh(deckGeo, ceilingMat);
       deck.position.set(x, OUTER_H, 0);
       ceilingGroup.add(deck);
     });
+    const beamGeo = new THREE.BoxGeometry(14.5, 0.55, 0.45);
     for (let z = -26; z <= 26; z += 6.5) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.55, 0.45), ceilingMat);
+      const beam = new THREE.Mesh(beamGeo, ceilingMat);
       beam.position.set(0, OUTER_H - 0.05, z);
       ceilingGroup.add(beam);
     }
@@ -648,8 +634,9 @@
     glassRoof.position.y = OUTER_H + 0.22;
     ceilingGroup.add(glassRoof);
 
+    const railGeo = new THREE.BoxGeometry(0.1, 0.1, ROOM_D - 4);
     [-10.5, -5.5, 5.5, 10.5].forEach(x => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, ROOM_D - 4), darkMetalMat);
+      const rail = new THREE.Mesh(railGeo, darkMetalMat);
       rail.position.set(x, OUTER_H - 1.2, 0);
       ceilingGroup.add(rail);
     });
@@ -657,20 +644,24 @@
 
     const wallColliders = [];
     const mapWalls = [];
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
 
     function addWallSegment(x1, z1, x2, z2, height, thickness, mat = wallMat, registerCollider = true, showOnMap = true) {
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz), angle = Math.atan2(dx, dz);
+      const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
 
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(thickness, height, len), mat);
-      wall.position.set((x1 + x2) / 2, height / 2, (z1 + z2) / 2);
+      const wall = new THREE.Mesh(unitBoxGeo, mat);
+      wall.scale.set(thickness, height, len);
+      wall.position.set(cx, height / 2, cz);
       wall.rotation.y = angle;
       wall.castShadow = true;
       wall.receiveShadow = true;
       scene.add(wall);
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(thickness + 0.025, 0.13, len + 0.01), darkMetalMat);
-      base.position.set((x1 + x2) / 2, 0.065, (z1 + z2) / 2);
+      const base = new THREE.Mesh(unitBoxGeo, darkMetalMat);
+      base.scale.set(thickness + 0.025, 0.13, len + 0.01);
+      base.position.set(cx, 0.065, cz);
       base.rotation.y = angle;
       scene.add(base);
 
@@ -681,13 +672,12 @@
     addWallSegment(-W2, -D2, W2, -D2, OUTER_H, 0.5, wallMat, false, false);
     addWallSegment(-W2,  D2, W2,  D2, OUTER_H, 0.5, wallMat, false, false);
 
-    const windowGlassMat = new THREE.MeshPhysicalMaterial({
+    const windowGlassMat = new THREE.MeshStandardMaterial({
       color: 0xffebd2,
       transparent: true,
       opacity: 0.18,
-      roughness: 0.05,
+      roughness: 0.08,
       metalness: 0.1,
-      clearcoat: 1.0,
       side: THREE.DoubleSide
     });
 
@@ -695,16 +685,22 @@
       [[-28, -21], [-15, -6], [2, 11], [17, 28]].forEach(([z1, z2]) => addWallSegment(xPos, z1, xPos, z2, OUTER_H, 0.5, wallMat, false, false));
       [[-21, -15], [-6, 2], [11, 17]].forEach(([z1, z2]) => {
         const len = z2 - z1, midZ = (z1 + z2) / 2;
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, len), wallMat);
+        const sill = new THREE.Mesh(unitBoxGeo, wallMat);
+        sill.scale.set(0.5, 0.9, len);
         sill.position.set(xPos, 0.45, midZ); scene.add(sill);
-        const header = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, len), wallMat);
+
+        const header = new THREE.Mesh(unitBoxGeo, wallMat);
+        header.scale.set(0.5, 1.8, len);
         header.position.set(xPos, OUTER_H - 0.9, midZ); scene.add(header);
+
         const glass = new THREE.Mesh(new THREE.PlaneGeometry(len, OUTER_H - 2.7), windowGlassMat);
         glass.position.set(xPos, 0.9 + (OUTER_H - 2.7) / 2, midZ);
         glass.rotation.y = Math.PI / 2;
         scene.add(glass);
+
         for (let m = z1; m <= z2; m += len / 3) {
-          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.18, OUTER_H - 2.7, 0.09), darkMetalMat);
+          const mul = new THREE.Mesh(unitBoxGeo, darkMetalMat);
+          mul.scale.set(0.18, OUTER_H - 2.7, 0.09);
           mul.position.set(xPos, 0.9 + (OUTER_H - 2.7) / 2, m);
           scene.add(mul);
         }
@@ -730,7 +726,7 @@
     addWallSegment(5.6, -15.8, 5.6,  -9.6,  PART_H, PT);
 
     const curveCenter = { x: 10.2, z: -1.0 };
-    const curveRadius = 12.6, arcStart = Math.PI - 0.78, arcEnd = Math.PI + 0.78, arcSteps = 14;
+    const curveRadius = 12.6, arcStart = Math.PI - 0.78, arcEnd = Math.PI + 0.78, arcSteps = 12;
     const curvePoints = [];
     for (let i = 0; i <= arcSteps; i++) {
       const a = arcStart + (arcEnd - arcStart) * (i / arcSteps);
@@ -749,47 +745,41 @@
     const poolGroup = new THREE.Group();
     poolGroup.position.set(poolPos.x, 0, poolPos.z);
 
-    const basinRim = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.3, 0.42, 56), marbleMat);
+    const basinRim = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.3, 0.42, 40), marbleMat);
     basinRim.position.y = 0.21; basinRim.castShadow = true; basinRim.receiveShadow = true; poolGroup.add(basinRim);
 
     const waterMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(2.82, 56),
-      new THREE.MeshPhysicalMaterial({
+      new THREE.CircleGeometry(2.82, 40),
+      new THREE.MeshStandardMaterial({
         color: 0x15363f,
-        roughness: 0.04,
-        metalness: 0.18,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.05,
-        reflectivity: 0.96,
-        envMapIntensity: 1.45
+        roughness: 0.08,
+        metalness: 0.78,
+        envMapIntensity: 1.4
       })
     );
     waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.43; poolGroup.add(waterMesh);
 
-    const sculpPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 1.25, 40), marbleMat);
+    const sculpPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 1.25, 28), marbleMat);
     sculpPedestal.position.y = 0.625; sculpPedestal.castShadow = true; poolGroup.add(sculpPedestal);
 
     const sculptureGroup = new THREE.Group();
     sculptureGroup.position.y = 2.45;
-    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.065, 28, 84), brassMat);
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.065, 20, 64), brassMat);
     ring1.castShadow = true; sculptureGroup.add(ring1);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.05, 24, 72), brassMat);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.05, 18, 54), brassMat);
     ring2.rotation.y = Math.PI / 2; ring2.castShadow = true; sculptureGroup.add(ring2);
-    sculptureGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff4d6 })));
+    sculptureGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff4d6 })));
     poolGroup.add(sculptureGroup);
-
-    const poolLight = new THREE.PointLight(0xffdca0, 18, 16, 1.5);
-    poolLight.position.y = 2.4; poolGroup.add(poolLight);
     scene.add(poolGroup);
 
     const treeColliders = [];
     const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.95 });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4636, roughness: 0.9 });
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x4b6643, roughness: 0.78, envMapIntensity: 0.85 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x617d55, roughness: 0.78, envMapIntensity: 0.85 });
-    const potGeo = new THREE.CylinderGeometry(0.62, 0.5, 0.78, 28);
-    const soilGeo = new THREE.CircleGeometry(0.56, 20);
-    const trunkGeo = new THREE.CylinderGeometry(0.06, 0.11, 2.2, 12);
+    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x4b6643, roughness: 0.8, envMapIntensity: 0.8 });
+    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x617d55, roughness: 0.8, envMapIntensity: 0.8 });
+    const potGeo = new THREE.CylinderGeometry(0.62, 0.5, 0.78, 20);
+    const soilGeo = new THREE.CircleGeometry(0.56, 14);
+    const trunkGeo = new THREE.CylinderGeometry(0.06, 0.11, 2.2, 8);
     const foliageGeo = new THREE.DodecahedronGeometry(1, 1);
 
     function addIndoorTree(x, z, scale = 1) {
@@ -812,7 +802,7 @@
     addIndoorTree(-12.8,  24.2, 1.15); addIndoorTree( 1.2, -10.5, 1.0);
     addIndoorTree(  1.5,   9.5, 1.0);
 
-    const moteCount = 200, motePos = new Float32Array(moteCount * 3);
+    const moteCount = 120, motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
       motePos[i * 3]     = (Math.random() - 0.5) * (ROOM_W - 4);
       motePos[i * 3 + 1] = 1.0 + Math.random() * (OUTER_H - 1.5);
@@ -820,10 +810,12 @@
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
-    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffebbf, size: 0.075, transparent: true, opacity: 0.52 }));
+    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffebbf, size: 0.075, transparent: true, opacity: 0.5 }));
     scene.add(motes);
 
     const benches = [];
+    const benchLegGeo = new THREE.BoxGeometry(0.07, 0.38, 0.6);
+
     function createBlackBench(x, z, rotY, length = 2.7) {
       const g = new THREE.Group();
       const cushion = new THREE.Mesh(new THREE.BoxGeometry(length, 0.15, 0.74), leatherMat);
@@ -831,7 +823,7 @@
       const trim = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.03, 0.68), brassMat);
       trim.position.y = 0.39; g.add(trim);
       [-length / 2 + 0.3, length / 2 - 0.3].forEach(lx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.6), darkMetalMat);
+        const leg = new THREE.Mesh(benchLegGeo, darkMetalMat);
         leg.position.set(lx, 0.19, 0); leg.castShadow = true; g.add(leg);
       });
       g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
@@ -848,7 +840,7 @@
     const textureLoader = new THREE.TextureLoader();
     const woodFrameMat = new THREE.MeshStandardMaterial({ color: 0x3a2c22, roughness: 0.42, metalness: 0.18 });
     const matBoardMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.92 });
-    const glassOverlayMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.06, clearcoat: 1.0, envMapIntensity: 1.2 });
+    const planeGeo = new THREE.PlaneGeometry(1, 1);
     const plaqueGeo = new THREE.BoxGeometry(0.24, 0.14, 0.015);
     const washMat = new THREE.MeshBasicMaterial({ map: spotWashTex, transparent: true, depthWrite: false });
     const palettes = [
@@ -859,7 +851,7 @@
 
     function createPlaceholderTexture(photo, aspect) {
       const c = document.createElement("canvas");
-      c.width = aspect > 1 ? 640 : 480; c.height = aspect > 1 ? 425 : 600;
+      c.width = aspect > 1 ? 384 : 288; c.height = aspect > 1 ? 256 : 360;
       const ctx = c.getContext("2d");
       const pal = palettes[(photo.id - 1) % palettes.length];
       const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
@@ -868,16 +860,16 @@
       ctx.fillStyle = pal[1]; ctx.globalAlpha = 0.22;
       ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.44, Math.min(c.width, c.height) * 0.28, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "rgba(35,35,42,0.16)"; ctx.lineWidth = 3;
-      ctx.strokeRect(22, 22, c.width - 44, c.height - 44);
-      ctx.fillStyle = "#1e1e24"; ctx.font = "600 32px -apple-system, sans-serif"; ctx.textAlign = "center";
+      ctx.strokeStyle = "rgba(35,35,42,0.16)"; ctx.lineWidth = 2;
+      ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+      ctx.fillStyle = "#1e1e24"; ctx.font = "600 22px -apple-system, sans-serif"; ctx.textAlign = "center";
       ctx.fillText(`PHOTO ${String(photo.id).padStart(2, "0")}`, c.width / 2, c.height / 2 - 4);
-      ctx.fillStyle = "#484852"; ctx.font = "400 18px -apple-system, sans-serif";
-      ctx.fillText(photo.title, c.width / 2, c.height / 2 + 28);
+      ctx.fillStyle = "#484852"; ctx.font = "400 13px -apple-system, sans-serif";
+      ctx.fillText(photo.title, c.width / 2, c.height / 2 + 20);
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = maxAniso;
-      return { tex, dataUrl: c.toDataURL() };
+      return { tex, dataUrl: c.toDataURL("image/jpeg", 0.78) };
     }
 
     let photoIdx = 0;
@@ -885,27 +877,25 @@
       if (photoIdx >= PHOTOS.length) return;
       const photo = PHOTOS[photoIdx++];
       const group = new THREE.Group();
-      const outer = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.18, h + 0.18, 0.08),
-        goldFrame ? brassMat : woodFrameMat
-      );
+      const outer = new THREE.Mesh(unitBoxGeo, goldFrame ? brassMat : woodFrameMat);
+      outer.scale.set(w + 0.18, h + 0.18, 0.08);
       outer.castShadow = true; group.add(outer);
 
-      const mat = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.07, h + 0.07), matBoardMat);
+      const mat = new THREE.Mesh(planeGeo, matBoardMat);
+      mat.scale.set(w + 0.07, h + 0.07, 1);
       mat.position.z = 0.042; group.add(mat);
 
       const ph = createPlaceholderTexture(photo, w / h);
-      const artMat = new THREE.MeshStandardMaterial({ map: ph.tex, roughness: 0.32, metalness: 0.02 });
-      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), artMat);
+      const artMat = new THREE.MeshStandardMaterial({ map: ph.tex, roughness: 0.34, metalness: 0.02 });
+      const artMesh = new THREE.Mesh(planeGeo, artMat);
+      artMesh.scale.set(w - 0.12, h - 0.12, 1);
       artMesh.position.z = 0.045; group.add(artMesh);
-
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, h + 0.06), glassOverlayMat);
-      glass.position.z = 0.049; group.add(glass);
 
       const plaque = new THREE.Mesh(plaqueGeo, brassMat);
       plaque.position.set(w / 2 + 0.28, -h / 2 + 0.22, 0.01); group.add(plaque);
 
-      const wash = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.8, h + 2.2), washMat);
+      const wash = new THREE.Mesh(planeGeo, washMat);
+      wash.scale.set(w + 1.8, h + 2.2, 1);
       wash.position.set(0, 0.32, -0.018); group.add(wash);
 
       photo._displayUrl = ph.dataUrl;
@@ -931,7 +921,7 @@
     mountFrame( 4.6, 3.1, -D2 + 0.64, 0, 3.0, 3.6, true);
     [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame(-W2 + 0.28, Y_EYE, z, Math.PI / 2, 2.2, 2.7));
     [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame( W2 - 0.28, Y_EYE, z, -Math.PI / 2, 2.2, 2.7));
-    [1, 3, 6, 9, 12].forEach(segIdx => {
+    [1, 3, 5, 7, 10].forEach(segIdx => {
       const p1 = curvePoints[segIdx], p2 = curvePoints[segIdx + 1];
       const mx = (p1.x + p2.x) / 2, mz = (p1.z + p2.z) / 2, ang = (p1.angle + p2.angle) / 2;
       const inNx = -Math.cos(ang), inNz = -Math.sin(ang);
@@ -1422,12 +1412,26 @@
 
     const clock = new THREE.Clock();
     let mapTimer = 0;
+    let slowFrames = 0;
     updateMiniMap();
 
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const rawDelta = clock.getDelta();
+      const dt = Math.min(rawDelta, 0.05);
       const elapsed = clock.elapsedTime;
+
+      if (rawDelta > 0.032) {
+        slowFrames++;
+        if (slowFrames > 25 && currentDpr > 1.0) {
+          currentDpr = 1.0;
+          renderer.setPixelRatio(currentDpr);
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          slowFrames = 0;
+        }
+      } else {
+        slowFrames = Math.max(0, slowFrames - 1);
+      }
 
       ring1.rotation.y = elapsed * 0.35;
       ring1.rotation.x = Math.sin(elapsed * 0.4) * 0.18;
@@ -1473,7 +1477,7 @@
       animateAvatar(playerMoving, !!sittingBench, dt);
 
       mapTimer += dt;
-      if (playerMoving || mapTimer > 0.15) {
+      if (playerMoving || mapTimer > 0.2) {
         mapTimer = 0;
         updateMiniMap();
       }
@@ -1505,6 +1509,7 @@
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(currentDpr);
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
   </script>
