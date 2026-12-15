@@ -361,7 +361,6 @@
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
 
-    // Deep azure-to-amber sky gradient so window light carries bold color
     const skyCanvas = document.createElement("canvas");
     skyCanvas.width = 32; skyCanvas.height = 256;
     const sctx = skyCanvas.getContext("2d");
@@ -376,7 +375,7 @@
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.encoding = THREE.sRGBEncoding;
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(0xe8d5b7, 0.0055);
+    scene.fog = new THREE.FogExp2(0xe8d5b7, 0.0052);
 
     const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 160);
     let currentDpr = Math.min(window.devicePixelRatio || 1, 1.35);
@@ -386,9 +385,8 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
-    // CineonToneMapping preserves deep blacks and rich saturated midtones without pastel washout
     renderer.toneMapping = THREE.CineonToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -407,7 +405,6 @@
       return tex;
     }
 
-    // Deep, warm amber-chestnut oak planks with strong grain and dark plank seams
     function makeOakPlankTextures() {
       const S = 1024;
       const c = document.createElement("canvas");
@@ -434,7 +431,7 @@
         bctx.fillStyle = "rgb(138,138,138)";
         bctx.fillRect(x, 0, pw, S);
 
-        for (let g = 0; g < 38; g++) {
+        for (let g = 0; g < 44; g++) {
           const gx = x + Math.random() * pw;
           ctx.fillStyle = Math.random() > 0.4 ? "rgba(52,22,4,0.18)" : "rgba(245,195,120,0.09)";
           ctx.fillRect(gx, 0, 1.6, S);
@@ -477,7 +474,7 @@
       bctx.fillStyle = "rgb(128,128,128)";
       bctx.fillRect(0, 0, S, S);
 
-      for (let i = 0; i < 3200; i++) {
+      for (let i = 0; i < 3600; i++) {
         const px = Math.random() * S, py = Math.random() * S;
         ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,246,230,0.05)" : "rgba(18,14,10,0.045)";
         ctx.fillRect(px, py, 2, 2);
@@ -503,7 +500,7 @@
       bctx.fillStyle = "rgb(132,132,132)";
       bctx.fillRect(0, 0, S, S);
 
-      for (let v = 0; v < 30; v++) {
+      for (let v = 0; v < 32; v++) {
         const alpha = 0.12 + Math.random() * 0.22;
         ctx.strokeStyle = v % 3 === 0 ? `rgba(176, 128, 68, ${alpha})` : `rgba(82, 96, 112, ${alpha})`;
         ctx.lineWidth = 1 + Math.random() * 2.5;
@@ -528,6 +525,30 @@
       };
     }
 
+    function makeWaterRippleTexture() {
+      const S = 512;
+      const c = document.createElement("canvas");
+      c.width = c.height = S;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, S, S);
+      g.addColorStop(0, "#052d38");
+      g.addColorStop(0.5, "#0b4959");
+      g.addColorStop(1, "#04222b");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+
+      ctx.strokeStyle = "rgba(175, 232, 242, 0.14)";
+      ctx.lineWidth = 1.5;
+      for (let r = 24; r < 240; r += 18) {
+        ctx.beginPath();
+        ctx.arc(256, 256, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
     function makeSpotWashTexture() {
       const c = document.createElement("canvas");
       c.width = 128; c.height = 128;
@@ -547,13 +568,13 @@
     const whitePlaster = makePlasterTextures("#ede4d3");
     const darkPlaster = makePlasterTextures("#0e1015");
     const marble = makeMarbleTextures();
+    const waterTex = makeWaterRippleTexture();
     const spotWashTex = makeSpotWashTexture();
 
-    // High-contrast warm directional sunlight + warm/cool hemisphere fill
-    const hemiLight = new THREE.HemisphereLight(0xffe9c2, 0x9c6e3e, 0.92);
+    const hemiLight = new THREE.HemisphereLight(0xffe9c2, 0x9c6e3e, 0.94);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xffdca6, 1.95);
+    const sunLight = new THREE.DirectionalLight(0xffdca6, 1.98);
     sunLight.position.set(20, 34, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(1024, 1024);
@@ -570,7 +591,6 @@
     const W2 = ROOM_W / 2, D2 = ROOM_D / 2;
     const OUTER_H = 9.5, PART_H = 4.6;
 
-    // Low envMapIntensity on matte surfaces keeps colors deep and punchy instead of bleached white
     const floorMat = new THREE.MeshStandardMaterial({
       map: oakColor,
       roughnessMap: oakRough,
@@ -623,28 +643,64 @@
       envMapIntensity: 0.55
     });
     const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xe8decb, roughness: 0.86, envMapIntensity: 0.28 });
+    const ceilingTrimMat = new THREE.MeshStandardMaterial({ color: 0xd8ccb6, roughness: 0.82, envMapIntensity: 0.32 });
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
+    // Architectural ceiling with coffered bays, skylights, trusses, and track lighting
     const ceilingGroup = new THREE.Group();
     const deckGeo = new THREE.BoxGeometry(8, 0.5, ROOM_D);
     [-11, 11].forEach(x => {
       const deck = new THREE.Mesh(deckGeo, ceilingMat);
       deck.position.set(x, OUTER_H, 0);
       ceilingGroup.add(deck);
+
+      const innerLip = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, ROOM_D), ceilingTrimMat);
+      innerLip.position.set(x + (x < 0 ? 3.88 : -3.88), OUTER_H - 0.35, 0);
+      ceilingGroup.add(innerLip);
     });
+
     const beamGeo = new THREE.BoxGeometry(14.5, 0.55, 0.45);
+    const trussTopGeo = new THREE.BoxGeometry(0.18, 0.18, ROOM_D);
+    const crossPurlinGeo = new THREE.BoxGeometry(14.0, 0.12, 0.12);
+    const fixtureCanGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.22, 12);
+    const fixtureBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    const fixtureBulbGeo = new THREE.SphereGeometry(0.06, 8, 8);
+
     for (let z = -26; z <= 26; z += 6.5) {
       const beam = new THREE.Mesh(beamGeo, ceilingMat);
       beam.position.set(0, OUTER_H - 0.05, z);
       ceilingGroup.add(beam);
+
+      const soffitTrim = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.12, 0.56), ceilingTrimMat);
+      soffitTrim.position.set(0, OUTER_H - 0.34, z);
+      ceilingGroup.add(soffitTrim);
+
+      const purlin = new THREE.Mesh(crossPurlinGeo, darkMetalMat);
+      purlin.position.set(0, OUTER_H + 0.65, z);
+      ceilingGroup.add(purlin);
+
+      const lamp = new THREE.Mesh(fixtureCanGeo, darkMetalMat);
+      lamp.position.set((Math.abs(z) % 13 === 0 ? -3.4 : 3.4), OUTER_H - 0.42, z);
+      ceilingGroup.add(lamp);
+
+      const bulb = new THREE.Mesh(fixtureBulbGeo, fixtureBulbMat);
+      bulb.position.set(lamp.position.x, OUTER_H - 0.52, z);
+      ceilingGroup.add(bulb);
     }
+
+    [-4.8, 0, 4.8].forEach(rx => {
+      const ridge = new THREE.Mesh(trussTopGeo, darkMetalMat);
+      ridge.position.set(rx, OUTER_H + 0.72, 0);
+      ceilingGroup.add(ridge);
+    });
+
     const glassRoof = new THREE.Mesh(
       new THREE.PlaneGeometry(14.2, ROOM_D),
-      new THREE.MeshBasicMaterial({ color: 0xffdf99, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0xffdf99, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
     );
     glassRoof.rotation.x = Math.PI / 2;
     glassRoof.position.y = OUTER_H + 0.22;
@@ -676,10 +732,16 @@
       scene.add(wall);
 
       const base = new THREE.Mesh(unitBoxGeo, darkMetalMat);
-      base.scale.set(thickness + 0.025, 0.13, len + 0.01);
-      base.position.set(cx, 0.065, cz);
+      base.scale.set(thickness + 0.03, 0.14, len + 0.015);
+      base.position.set(cx, 0.07, cz);
       base.rotation.y = angle;
       scene.add(base);
+
+      const cap = new THREE.Mesh(unitBoxGeo, ceilingTrimMat);
+      cap.scale.set(thickness + 0.04, 0.09, len + 0.02);
+      cap.position.set(cx, height - 0.045, cz);
+      cap.rotation.y = angle;
+      scene.add(cap);
 
       if (registerCollider) wallColliders.push({ x1, z1, x2, z2, halfThick: thickness / 2 });
       if (showOnMap) mapWalls.push({ x1, z1, x2, z2 });
@@ -701,8 +763,8 @@
       [[-28, -21], [-15, -6], [2, 11], [17, 28]].forEach(([z1, z2]) => addWallSegment(xPos, z1, xPos, z2, OUTER_H, 0.5, wallMat, false, false));
       [[-21, -15], [-6, 2], [11, 17]].forEach(([z1, z2]) => {
         const len = z2 - z1, midZ = (z1 + z2) / 2;
-        const sill = new THREE.Mesh(unitBoxGeo, wallMat);
-        sill.scale.set(0.5, 0.9, len);
+        const sill = new THREE.Mesh(unitBoxGeo, marbleMat);
+        sill.scale.set(0.56, 0.9, len);
         sill.position.set(xPos, 0.45, midZ); scene.add(sill);
 
         const header = new THREE.Mesh(unitBoxGeo, wallMat);
@@ -767,10 +829,11 @@
     const waterMesh = new THREE.Mesh(
       new THREE.CircleGeometry(2.82, 40),
       new THREE.MeshStandardMaterial({
-        color: 0x063b47,
+        map: waterTex,
+        color: 0x0b5263,
         roughness: 0.08,
         metalness: 0.85,
-        envMapIntensity: 1.15
+        envMapIntensity: 1.2
       })
     );
     waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.43; poolGroup.add(waterMesh);
@@ -788,7 +851,7 @@
     poolGroup.add(sculptureGroup);
     scene.add(poolGroup);
 
-    // Rich, saturated emerald & olive foliage with low envMapIntensity so leaves stay deep green
+    // Multi-layered olive trees with branching limbs and varied foliage clusters
     const treeColliders = [];
     const soilMat = new THREE.MeshStandardMaterial({ color: 0x29180c, roughness: 0.95, envMapIntensity: 0.2 });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.88, envMapIntensity: 0.25 });
@@ -796,20 +859,44 @@
     const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x387324, roughness: 0.72, envMapIntensity: 0.35 });
     const leafMat3 = new THREE.MeshStandardMaterial({ color: 0x568c2b, roughness: 0.72, envMapIntensity: 0.35 });
     const potGeo = new THREE.CylinderGeometry(0.62, 0.5, 0.78, 22);
+    const potLipGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.08, 22);
     const soilGeo = new THREE.CircleGeometry(0.56, 16);
     const trunkGeo = new THREE.CylinderGeometry(0.065, 0.12, 2.2, 10);
+    const branchGeo = new THREE.CylinderGeometry(0.03, 0.055, 0.95, 8);
     const foliageGeo = new THREE.DodecahedronGeometry(1, 1);
 
     function addIndoorTree(x, z, scale = 1) {
       const g = new THREE.Group();
       const pot = new THREE.Mesh(potGeo, marbleMat);
       pot.position.y = 0.39; pot.castShadow = true; pot.receiveShadow = true; g.add(pot);
+
+      const potLip = new THREE.Mesh(potLipGeo, marbleMat);
+      potLip.position.y = 0.75; potLip.castShadow = true; g.add(potLip);
+
       const soil = new THREE.Mesh(soilGeo, soilMat);
-      soil.rotation.x = -Math.PI / 2; soil.position.y = 0.785; g.add(soil);
+      soil.rotation.x = -Math.PI / 2; soil.position.y = 0.79; g.add(soil);
+
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
       trunk.position.y = 1.8; trunk.rotation.z = 0.05; trunk.castShadow = true; g.add(trunk);
-      const canopyMats = [leafMat1, leafMat2, leafMat3, leafMat2, leafMat1, leafMat3];
-      [[0,3.1,0,0.95],[-0.58,2.75,0.36,0.7],[0.6,2.82,-0.25,0.74],[0.18,3.48,0.35,0.64],[-0.36,3.26,-0.46,0.68],[0.46,2.56,0.46,0.58]].forEach(([cx,cy,cz,r], i) => {
+
+      const bLeft = new THREE.Mesh(branchGeo, trunkMat);
+      bLeft.position.set(-0.24, 2.55, 0.12); bLeft.rotation.set(0.2, 0, 0.45); bLeft.castShadow = true; g.add(bLeft);
+
+      const bRight = new THREE.Mesh(branchGeo, trunkMat);
+      bRight.position.set(0.26, 2.6, -0.1); bRight.rotation.set(-0.18, 0, -0.48); bRight.castShadow = true; g.add(bRight);
+
+      const canopyMats = [leafMat1, leafMat2, leafMat3, leafMat2, leafMat1, leafMat3, leafMat2, leafMat3];
+      const clusters = [
+        [0, 3.1, 0, 0.95],
+        [-0.58, 2.75, 0.36, 0.7],
+        [0.6, 2.82, -0.25, 0.74],
+        [0.18, 3.48, 0.35, 0.64],
+        [-0.36, 3.26, -0.46, 0.68],
+        [0.46, 2.56, 0.46, 0.58],
+        [-0.18, 2.95, 0.52, 0.52],
+        [0.24, 3.15, -0.48, 0.54]
+      ];
+      clusters.forEach(([cx, cy, cz, r], i) => {
         const b = new THREE.Mesh(foliageGeo, canopyMats[i]);
         b.position.set(cx, cy, cz); b.scale.set(r * 1.12, r * 0.8, r * 1.06); b.castShadow = true; g.add(b);
       });
@@ -1461,6 +1548,7 @@
       ring1.rotation.x = Math.sin(elapsed * 0.4) * 0.18;
       ring2.rotation.y = -elapsed * 0.5;
       ring2.rotation.z = Math.cos(elapsed * 0.35) * 0.25;
+      waterMesh.rotation.z = elapsed * 0.04;
       motes.position.y = Math.sin(elapsed * 0.25) * 0.28;
 
       let playerMoving = false;
