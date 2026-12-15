@@ -10,7 +10,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0a0a0d;
+      background: #0d0d10;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #f5f5f7;
       touch-action: none;
@@ -295,7 +295,7 @@
 
   <div id="hud-top">
     <div class="pill">
-      <strong>Our Grand Memory Museum</strong>
+      <strong>Our Grand Museum</strong>
       <span class="hint-desktop">• WASD + Shift to explore • Drag to orbit • Click any artwork • E to sit</span>
     </div>
     <div class="hud-group">
@@ -369,17 +369,17 @@
     skyCanvas.width = 64; skyCanvas.height = 512;
     const sctx = skyCanvas.getContext("2d");
     const sg = sctx.createLinearGradient(0, 0, 0, 512);
-    sg.addColorStop(0.0, "#16243d");
-    sg.addColorStop(0.32, "#465c7a");
-    sg.addColorStop(0.62, "#c89d7c");
-    sg.addColorStop(0.84, "#f4cfa4");
-    sg.addColorStop(1.0, "#fff2dc");
+    sg.addColorStop(0.0, "#182742");
+    sg.addColorStop(0.35, "#5a6d85");
+    sg.addColorStop(0.65, "#d8ae89");
+    sg.addColorStop(0.88, "#f7d9b2");
+    sg.addColorStop(1.0, "#fff6e5");
     sctx.fillStyle = sg;
     sctx.fillRect(0, 0, 64, 512);
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.encoding = THREE.sRGBEncoding;
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(0xf2ece1, 0.0095);
+    scene.fog = new THREE.FogExp2(0xf2ede4, 0.0085);
 
     const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 180);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", stencil: false });
@@ -389,7 +389,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     renderer.physicallyCorrectLights = true;
     container.appendChild(renderer.domElement);
 
@@ -419,42 +419,42 @@
       const numPlanks = 12, pw = S / numPlanks;
       for (let i = 0; i < numPlanks; i++) {
         const x = i * pw;
-        const tone = (Math.random() - 0.5) * 26;
-        const baseR = 192 + tone, baseG = 158 + tone * 0.85, baseB = 116 + tone * 0.65;
+        const tone = (Math.random() - 0.5) * 24;
+        const baseR = 176 + tone, baseG = 138 + tone * 0.82, baseB = 96 + tone * 0.62;
         ctx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
         ctx.fillRect(x, 0, pw, S);
 
-        const roughVal = 78 + Math.floor(Math.random() * 28);
+        const roughVal = 76 + Math.floor(Math.random() * 26);
         rctx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
         rctx.fillRect(x, 0, pw, S);
 
         bctx.fillStyle = "rgb(140,140,140)";
         bctx.fillRect(x, 0, pw, S);
 
-        for (let g = 0; g < 65; g++) {
+        for (let g = 0; g < 72; g++) {
           const gx = x + Math.random() * pw;
           const gw = 1 + Math.random() * 2.5;
-          ctx.fillStyle = Math.random() > 0.45 ? "rgba(78,48,22,0.085)" : "rgba(255,242,216,0.065)";
+          ctx.fillStyle = Math.random() > 0.45 ? "rgba(68,40,18,0.095)" : "rgba(255,238,208,0.065)";
           ctx.fillRect(gx, 0, gw, S);
-          rctx.fillStyle = Math.random() > 0.5 ? "rgba(55,55,55,0.12)" : "rgba(185,185,185,0.1)";
+          rctx.fillStyle = Math.random() > 0.5 ? "rgba(52,52,52,0.12)" : "rgba(182,182,182,0.1)";
           rctx.fillRect(gx, 0, gw, S);
-          bctx.fillStyle = Math.random() > 0.5 ? "rgba(115,115,115,0.18)" : "rgba(165,165,165,0.18)";
+          bctx.fillStyle = Math.random() > 0.5 ? "rgba(112,112,112,0.18)" : "rgba(168,168,168,0.18)";
           bctx.fillRect(gx, 0, gw, S);
         }
 
         const jointY = Math.floor(Math.random() * (S - 120)) + 60;
-        ctx.fillStyle = "rgba(48,30,15,0.38)";
+        ctx.fillStyle = "rgba(42,26,12,0.42)";
         ctx.fillRect(x, jointY, pw, 3);
-        rctx.fillStyle = "rgb(230,230,230)";
+        rctx.fillStyle = "rgb(232,232,232)";
         rctx.fillRect(x, jointY, pw, 3);
-        bctx.fillStyle = "rgb(30,30,30)";
+        bctx.fillStyle = "rgb(28,28,28)";
         bctx.fillRect(x, jointY, pw, 3);
 
-        ctx.fillStyle = "rgba(45,28,14,0.42)";
+        ctx.fillStyle = "rgba(38,24,11,0.45)";
         ctx.fillRect(x, 0, 3, S);
-        rctx.fillStyle = "rgb(235,235,235)";
+        rctx.fillStyle = "rgb(238,238,238)";
         rctx.fillRect(x, 0, 3, S);
-        bctx.fillStyle = "rgb(20,20,20)";
+        bctx.fillStyle = "rgb(18,18,18)";
         bctx.fillRect(x, 0, 3, S);
       }
 
@@ -479,7 +479,7 @@
 
       for (let i = 0; i < 18000; i++) {
         const px = Math.random() * S, py = Math.random() * S, sz = 1 + Math.random() * 2.5;
-        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.032)" : "rgba(0,0,0,0.025)";
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.025)";
         ctx.fillRect(px, py, sz, sz);
         bctx.fillStyle = Math.random() > 0.5 ? "rgba(155,155,155,0.22)" : "rgba(95,95,95,0.22)";
         bctx.fillRect(px, py, sz, sz);
@@ -498,16 +498,16 @@
       c.width = b.width = S; c.height = b.height = S;
       const ctx = c.getContext("2d"), bctx = b.getContext("2d");
 
-      ctx.fillStyle = "#f0ede6";
+      ctx.fillStyle = "#f2efe9";
       ctx.fillRect(0, 0, S, S);
       bctx.fillStyle = "rgb(132,132,132)";
       bctx.fillRect(0, 0, S, S);
 
-      for (let v = 0; v < 42; v++) {
-        const alpha = 0.05 + Math.random() * 0.14;
-        ctx.strokeStyle = v % 3 === 0 ? `rgba(175, 152, 118, ${alpha})` : `rgba(130, 125, 118, ${alpha})`;
-        ctx.lineWidth = 0.8 + Math.random() * 3.2;
-        bctx.strokeStyle = "rgba(110,110,110,0.18)";
+      for (let v = 0; v < 46; v++) {
+        const alpha = 0.06 + Math.random() * 0.16;
+        ctx.strokeStyle = v % 3 === 0 ? `rgba(176, 152, 118, ${alpha})` : `rgba(125, 120, 114, ${alpha})`;
+        ctx.lineWidth = 0.8 + Math.random() * 3.4;
+        bctx.strokeStyle = "rgba(108,108,108,0.18)";
         bctx.lineWidth = ctx.lineWidth;
 
         ctx.beginPath();
@@ -533,8 +533,8 @@
       c.width = 512; c.height = 512;
       const ctx = c.getContext("2d");
       const g = ctx.createRadialGradient(256, 120, 16, 256, 256, 250);
-      g.addColorStop(0, "rgba(255, 245, 220, 0.34)");
-      g.addColorStop(0.5, "rgba(255, 240, 208, 0.12)");
+      g.addColorStop(0, "rgba(255, 246, 224, 0.36)");
+      g.addColorStop(0.5, "rgba(255, 240, 208, 0.13)");
       g.addColorStop(1, "rgba(255, 240, 208, 0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 512, 512);
@@ -544,15 +544,15 @@
     }
 
     const { colorTex: oakColor, roughTex: oakRough, bumpTex: oakBump } = makeOakPlankTextures();
-    const whitePlaster = makePlasterTextures("#f6f4ef");
-    const darkPlaster = makePlasterTextures("#1b1d23");
+    const whitePlaster = makePlasterTextures("#f3f1ec");
+    const darkPlaster = makePlasterTextures("#23252a");
     const marble = makeMarbleTextures();
     const spotWashTex = makeSpotWashTexture();
 
     const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xd4c3a8, 1.35);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff3de, 2.4);
+    const sunLight = new THREE.DirectionalLight(0xfff2dc, 2.5);
     sunLight.position.set(20, 34, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(4096, 4096);
@@ -581,17 +581,17 @@
       roughnessMap: oakRough,
       bumpMap: oakBump,
       bumpScale: 0.012,
-      roughness: 0.36,
+      roughness: 0.35,
       metalness: 0.04,
-      clearcoat: 0.28,
-      clearcoatRoughness: 0.32,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.3,
       envMapIntensity: 0.95
     });
     const wallMat = new THREE.MeshStandardMaterial({
       map: whitePlaster.colorTex,
       bumpMap: whitePlaster.bumpTex,
       bumpScale: 0.008,
-      roughness: 0.85,
+      roughness: 0.86,
       metalness: 0.02,
       envMapIntensity: 0.75
     });
@@ -599,9 +599,9 @@
       map: darkPlaster.colorTex,
       bumpMap: darkPlaster.bumpTex,
       bumpScale: 0.008,
-      roughness: 0.76,
-      metalness: 0.08,
-      envMapIntensity: 0.85
+      roughness: 0.8,
+      metalness: 0.06,
+      envMapIntensity: 0.8
     });
     const marbleMat = new THREE.MeshPhysicalMaterial({
       map: marble.colorTex,
@@ -614,7 +614,7 @@
       envMapIntensity: 1.2
     });
     const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xd9b36c,
+      color: 0xdab469,
       roughness: 0.22,
       metalness: 0.92,
       envMapIntensity: 1.35
@@ -626,14 +626,14 @@
       envMapIntensity: 1.1
     });
     const leatherMat = new THREE.MeshPhysicalMaterial({
-      color: 0x151519,
-      roughness: 0.38,
+      color: 0x17171b,
+      roughness: 0.36,
       metalness: 0.06,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.4,
-      envMapIntensity: 0.9
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.38,
+      envMapIntensity: 0.92
     });
-    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xedeae3, roughness: 0.88, envMapIntensity: 0.7 });
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xebe8e0, roughness: 0.88, envMapIntensity: 0.7 });
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -888,7 +888,7 @@
       const group = new THREE.Group();
       const outer = new THREE.Mesh(
         new THREE.BoxGeometry(w + 0.18, h + 0.18, 0.08),
-        goldFrame ? brassMat : new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.38, metalness: 0.28 })
+        goldFrame ? brassMat : new THREE.MeshStandardMaterial({ color: 0x3a2c22, roughness: 0.42, metalness: 0.18 })
       );
       outer.castShadow = true; group.add(outer);
 
